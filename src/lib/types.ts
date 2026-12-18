@@ -3,14 +3,16 @@ export interface Slide {
   title: string;
   body: string;
   notes: string;
-  layout: "title" | "content" | "section" | "blank";
+  layout: "title" | "content" | "section" | "blank" | "two-column";
   image: string | null;
   shapes: Shape[];
+  transition?: string;
+  bg?: string;
 }
 
 export interface Shape {
   id: string;
-  type: "rect" | "circle";
+  type: "rect" | "circle" | "triangle";
   x: number;
   y: number;
   w: number;
@@ -24,34 +26,28 @@ export interface Presentation {
   slides: Slide[];
   updatedAt: string;
   ownerId?: string;
+  themeId?: string;
 }
 
 export const defaultSlides: Slide[] = [
   {
     id: "1",
-    title: "Willkommen bei GlassDeck",
-    body: "Die moderne Web-Präsentation mit Glas-Effekt.\n\n• Einfach & schnell\n• Läuft auf Vercel & GitHub\n• Echte Microsoft-Anmeldung möglich\n• Schönes Glassmorphism-Design",
-    notes: "Begrüßung und kurze Vorstellung.",
+    title: "Willkommen",
+    body: "Klicke hier, um Text zu bearbeiten.\n\n• Neue Folien über Start → Neue Folie\n• Bilder über Einfügen\n• Themen über Entwurf",
+    notes: "Begrüßung",
     layout: "content",
     image: null,
     shapes: [],
+    transition: "fade",
   },
   {
     id: "2",
-    title: "Features",
-    body: "• Folien erstellen, löschen, duplizieren\n• Layouts (Titel, Inhalt, Abschnitt, Leer)\n• Text formatieren\n• Bilder & Formen\n• Sprecher-Notizen\n• Präsentationsmodus\n• Automatisches Speichern\n• Export als JSON / HTML\n• Microsoft Login (NextAuth)",
-    notes: "Features durchgehen.",
+    title: "Inhalte hinzufügen",
+    body: "Nutze die Registerkarten oben:\n\nStart – Formatierung & Folien\nEinfügen – Bilder & Formen\nEntwurf – Farben & Themes\nÜbergänge – Folienwechsel",
+    notes: "",
     layout: "content",
     image: null,
     shapes: [],
-  },
-  {
-    id: "3",
-    title: "Los geht's!",
-    body: "Nutze die Toolbar für Formatierungen.\n\nDrücke „Präsentieren“ für den Vollbild-Modus.\n\nViel Spaß! 🚀",
-    notes: "Fragen beantworten.",
-    layout: "content",
-    image: null,
-    shapes: [],
+    transition: "fade",
   },
 ];
