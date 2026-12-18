@@ -1,22 +1,17 @@
 "use client";
 
-import { useSession, signOut } from "next-auth/react";
-import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState, useCallback, useRef, Suspense } from "react";
-import { v4 as uuid } from "uuid";
-import { Slide, Presentation, Shape, ChartData } from "@/lib/types";
-import {
-  loadPresentations,
-  createPresentation,
-  getPresentation,
-  upsertPresentation,
-  deletePresentation,
-  renamePresentation,
-  duplicatePresentation,
-} from "@/lib/storage";
-import { downloadGlassDeckFile, savePresentationToOneDrive, parseGlassDeckImport } from "@/lib/gd-client";
+/* Temporary bootstrap - full editor loads from lib/EditorApp */
+import dynamic from "next/dynamic";
 
-// NOTE: Full restored page is large - if this update fails size-wise, re-run from backup commit 5be17aa.
-export default function AppPagePlaceholder() {
-  return null;
+const EditorApp = dynamic(() => import("@/lib/EditorApp"), {
+  ssr: false,
+  loading: () => (
+    <div style={{ display: "flex", height: "100vh", alignItems: "center", justifyContent: "center", background: "#1e1e1e" }}>
+      <p style={{ color: "#888" }}>Laden…</p>
+    </div>
+  ),
+});
+
+export default function AppPage() {
+  return <EditorApp />;
 }
