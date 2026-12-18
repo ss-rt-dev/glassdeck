@@ -1,7 +1,7 @@
 import { Presentation, defaultSlides } from "./types";
 import { v4 as uuid } from "uuid";
 
-const STORAGE_KEY = "glassdeck_presentations_v1";
+const STORAGE_KEY = "glassdeck_presentations_v2";
 
 export function loadPresentations(): Presentation[] {
   if (typeof window === "undefined") return [];
@@ -17,19 +17,20 @@ export function savePresentations(list: Presentation[]) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
 }
 
-export function getOrCreatePresentation(id?: string): Presentation {
-  const list = loadPresentations();
-  if (id) {
-    const found = list.find((p) => p.id === id);
-    if (found) return found;
-  }
-  // Return default
+export function getPresentation(id: string): Presentation | null {
+  return loadPresentations().find((p) => p.id === id) || null;
+}
+
+export function createPresentation(title = "Unbenannte Präsentation"): Presentation {
   const pres: Presentation = {
     id: uuid(),
-    title: "Meine Präsentation",
+    title,
     slides: JSON.parse(JSON.stringify(defaultSlides)),
     updatedAt: new Date().toISOString(),
   };
+  const list = loadPresentations();
+  list.unshift(pres);
+  savePresentations(list);
   return pres;
 }
 
@@ -46,4 +47,16 @@ export function upsertPresentation(pres: Presentation) {
 export function deletePresentation(id: string) {
   const list = loadPresentations().filter((p) => p.id !== id);
   savePresentations(list);
+}
+
+export function renamePresentation(id: string, title: string) {
+  const list = loadPresentations();
+  const idx = list.findIndex((p) => p.id === id);
+  if (idx >= 0) {
+    list[idx].title = title;
+    list[idx].updatedAt = new Date().toISOString();
+    savePresentations(list);
+    return list[idx];
+  }
+  return null;
 }
