@@ -1,16 +1,22 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 
 :root {
-  --bg: #1e1e1e;
-  --bg-panel: #2d2d2d;
+  --bg: #0f1115;
+  --bg-panel: #1a1d24;
   --text: #f3f3f3;
-  --text-muted: #a0a0a0;
+  --text-muted: #9aa3b2;
   --accent: #0078d4;
-  --border: #3f3f3f;
+  --accent-hover: #106ebe;
+  --border: rgba(255, 255, 255, 0.12);
   --font: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
 }
 
-* { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
 
 html, body {
   height: 100%;
@@ -20,12 +26,116 @@ html, body {
   overflow: hidden;
 }
 
-button, input, textarea { font-family: inherit; }
+button, input, textarea {
+  font-family: inherit;
+}
 
-::-webkit-scrollbar { width: 8px; height: 8px; }
-::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: #555; border-radius: 4px; }
-::-webkit-scrollbar-thumb:hover { background: #666; }
+/* Hintergrund – nicht flach grau */
+.bg-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 80% 50% at 20% -10%, rgba(0, 120, 212, 0.25), transparent 50%),
+    radial-gradient(ellipse 60% 40% at 90% 10%, rgba(80, 100, 255, 0.15), transparent 45%),
+    radial-gradient(ellipse 50% 50% at 50% 100%, rgba(0, 80, 160, 0.12), transparent 50%),
+    linear-gradient(180deg, #0f1115 0%, #151820 50%, #0f1115 100%);
+}
+
+/* Glass Cards */
+.glass,
+.glass-strong {
+  background: rgba(30, 34, 44, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow:
+    0 8px 32px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+
+.glass-strong {
+  background: rgba(28, 32, 42, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+/* Formularfelder */
+.form-input {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(0, 0, 0, 0.35);
+  color: var(--text);
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.form-input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(0, 120, 212, 0.25);
+}
+
+.form-input::placeholder {
+  color: #6b7280;
+}
+
+/* Buttons */
+.btn-primary {
+  width: 100%;
+  padding: 11px 16px;
+  border: none;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.btn-primary:hover {
+  background: var(--accent-hover);
+}
+
+.btn-primary:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.btn-secondary {
+  width: 100%;
+  padding: 11px 16px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.btn-secondary:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #555;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #666;
+}
 
 .toast {
   position: fixed;
@@ -42,7 +152,7 @@ button, input, textarea { font-family: inherit; }
   background: #333;
   border: 1px solid #555;
   color: #eee;
-  box-shadow: 0 4px 16px rgba(0,0,0,0.4);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
 }
 .toast.show {
   opacity: 1;
@@ -50,8 +160,13 @@ button, input, textarea { font-family: inherit; }
 }
 
 @media print {
-  body * { visibility: hidden !important; }
-  #print-root, #print-root * { visibility: visible !important; }
+  body * {
+    visibility: hidden !important;
+  }
+  #print-root,
+  #print-root * {
+    visibility: visible !important;
+  }
   #print-root {
     position: absolute !important;
     left: 0 !important;
@@ -70,5 +185,7 @@ button, input, textarea { font-family: inherit; }
     padding: 2rem 3rem;
     box-sizing: border-box;
   }
-  .print-slide:last-child { page-break-after: auto; }
+  .print-slide:last-child {
+    page-break-after: auto;
+  }
 }
