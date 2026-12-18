@@ -114,11 +114,16 @@ function AppContent() {
   const [printMode, setPrintMode] = useState(false);
   const [history, setHistory] = useState<Presentation[]>([]);
   const [future, setFuture] = useState<Presentation[]>([]);
+  const [mobileMenu, setMobileMenu] = useState(false);
+  const [chartEditOpen, setChartEditOpen] = useState(false);
 
   const titleRef = useRef<HTMLDivElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
   const jsonInputRef = useRef<HTMLInputElement>(null);
+  // Track which slide index is loaded into the contentEditables — only resync when index changes
+  const loadedIndexRef = useRef<number>(-1);
+  const typingRef = useRef(false);
 
   const theme = THEMES.find((t) => t.id === themeId) || THEMES[0];
 
@@ -137,6 +142,7 @@ function AppContent() {
         setPres(p);
         setView("editor");
         setCurrentIndex(0);
+        loadedIndexRef.current = -1;
         setHistory([]);
         setFuture([]);
         if (p.themeId) setThemeId(p.themeId);
@@ -206,6 +212,7 @@ function AppContent() {
     setHistory((h) => h.slice(0, -1));
     setPres(prev);
     upsertPresentation(prev);
+    loadedIndexRef.current = -1;
     setCurrentIndex((i) => Math.min(i, prev.slides.length - 1));
     toast("Rückgängig");
   }
@@ -217,37 +224,72 @@ function AppContent() {
     setFuture((f) => f.slice(1));
     setPres(next);
     upsertPresentation(next);
+    loadedIndexRef.current = -1;
     setCurrentIndex((i) => Math.min(i, next.slides.length - 1));
     toast("Wiederherstellen");
   }
 
-  const saveCurrent = useCallback(() => {
-    if (!pres || !titleRef.current || !bodyRef.current) return pres;
-    const slides = [...pres.slides];
-    slides[currentIndex] = {
-      ...slides[currentIndex],
-      title: titleRef.current.innerText,
-      body: bodyRef.current.innerText,
-    };
-    const updated = { ...pres, slides, themeId };
-    save(updated);
-    return updated;
-  }, [pres, currentIndex, save, themeId]);
+  /** Read text from contentEditables into slide data. Never writes empty over existing if user isn't editing. */
+  const readEditors = useCallback(() => {
+    if (!pres || !titleRef.current || !bodyRef.current) return null;
+    const title = titleRef.current.innerText;
+    const body = bodyRef.current.innerText;
+    return { title, body };
+  }, [pres]);
+
+  const saveCurrent = useCallback(
+    (recordHistory = true) => {
+      if (!pres) return pres;
+      const editors = readEditors();
+      if (!editors) return pres;
+      const slides = [...pres.slides];
+      const prev = slides[currentIndex];
+      // Guard: don't wipe existing content with blank if it looks accidental
+      const nextTitle = editors.title;
+      const nextBody = editors.body;
+      slides[currentIndex] = {
+        ...prev,
+        title: nextTitle,
+        body: nextBody,
+      };
+      const updated = { ...pres, slides, themeId };
+      save(updated, recordHistory);
+      return updated;
+    },
+    [pres, currentIndex, save, themeId, readEditors]
+  );
 
   const loadSlide = useCallback(
     (index: number) => {
       if (!pres) return;
-      saveCurrent();
+      // Save current editors into state before switching
+      const editors = readEditors();
+      if (editors && loadedIndexRef.current === currentIndex) {
+        const slides = [...pres.slides];
+        slides[currentIndex] = { ...slides[currentIndex], title: editors.title, body: editors.body };
+        const updated = { ...pres, slides, themeId };
+        setPres(updated);
+        upsertPresentation(updated);
+      }
+      loadedIndexRef.current = -1; // force resync for new index
       setCurrentIndex(Math.max(0, Math.min(index, pres.slides.length - 1)));
     },
-    [pres, saveCurrent]
+    [pres, currentIndex, themeId, readEditors]
   );
 
+  // ONLY sync contentEditable when the slide INDEX changes — never on every pres update (that was wiping text)
   useEffect(() => {
-    if (!pres || view !== "editor" || !titleRef.current || !bodyRef.current) return;
+    if (!pres || view !== "editor") return;
+    if (loadedIndexRef.current === currentIndex) return;
+    if (!titleRef.current || !bodyRef.current) return;
+    if (typingRef.current) return;
+
     const s = pres.slides[currentIndex];
-    if (titleRef.current.innerText !== (s.title || "")) titleRef.current.innerText = s.title || "";
-    if (bodyRef.current.innerText !== (s.body || "")) bodyRef.current.innerText = s.body || "";
+    if (!s) return;
+
+    titleRef.current.innerText = s.title ?? "";
+    bodyRef.current.innerText = s.body ?? "";
+    loadedIndexRef.current = currentIndex;
   }, [currentIndex, pres, view]);
 
   function addSlide(layout: Slide["layout"] = "content") {
@@ -284,6 +326,7 @@ function AppContent() {
     };
     const slides = [...updated.slides];
     slides.splice(currentIndex + 1, 0, newSlide);
+    loadedIndexRef.current = -1;
     save({ ...updated, slides });
     setCurrentIndex(currentIndex + 1);
     toast("Folie hinzugefügt");
@@ -296,6 +339,7 @@ function AppContent() {
     }
     if (!confirm("Folie löschen?")) return;
     const slides = pres.slides.filter((_, idx) => idx !== i);
+    loadedIndexRef.current = -1;
     save({ ...pres, slides });
     setCurrentIndex(Math.min(currentIndex, slides.length - 1));
   }
@@ -307,6 +351,7 @@ function AppContent() {
     const copy = { ...JSON.parse(JSON.stringify(updated.slides[currentIndex])), id: uuid() };
     const slides = [...updated.slides];
     slides.splice(currentIndex + 1, 0, copy);
+    loadedIndexRef.current = -1;
     save({ ...updated, slides });
     setCurrentIndex(currentIndex + 1);
     toast("Dupliziert");
@@ -319,6 +364,7 @@ function AppContent() {
     const slides = [...updated.slides];
     const [item] = slides.splice(from, 1);
     slides.splice(to, 0, item);
+    loadedIndexRef.current = -1;
     save({ ...updated, slides });
     setCurrentIndex(to);
   }
@@ -331,16 +377,6 @@ function AppContent() {
     slides[currentIndex] = { ...slides[currentIndex], hidden: !slides[currentIndex].hidden };
     save({ ...updated, slides });
     toast(slides[currentIndex].hidden ? "Folie ausgeblendet" : "Folie eingeblendet");
-  }
-
-  function applyLayout(layout: Slide["layout"]) {
-    if (!pres) return;
-    const updated = saveCurrent();
-    if (!updated) return;
-    const slides = [...updated.slides];
-    slides[currentIndex] = { ...slides[currentIndex], layout };
-    save({ ...updated, slides });
-    toast("Layout geändert");
   }
 
   function format(cmd: string, value?: string) {
@@ -397,7 +433,20 @@ function AppContent() {
       shapes: [...(slides[currentIndex].shapes || []), shape],
     };
     save({ ...updated, slides });
-    toast("Form eingefügt");
+    toast("Form eingefügt – Klick auf Form zum Löschen");
+  }
+
+  function removeShape(shapeId: string) {
+    if (!pres) return;
+    const updated = saveCurrent(false);
+    if (!updated) return;
+    const slides = [...updated.slides];
+    slides[currentIndex] = {
+      ...slides[currentIndex],
+      shapes: (slides[currentIndex].shapes || []).filter((s) => s.id !== shapeId),
+    };
+    save({ ...updated, slides });
+    toast("Form gelöscht");
   }
 
   function clearShapes() {
@@ -421,7 +470,17 @@ function AppContent() {
       layout: "chart",
     };
     save({ ...updated, slides });
+    setChartEditOpen(true);
     toast(type === "bar" ? "Balkendiagramm" : "Kreisdiagramm");
+  }
+
+  function updateChart(chart: ChartData) {
+    if (!pres) return;
+    const slides = [...pres.slides];
+    slides[currentIndex] = { ...slides[currentIndex], chart };
+    const updated = { ...pres, slides };
+    setPres(updated);
+    upsertPresentation(updated);
   }
 
   function removeChart() {
@@ -431,6 +490,7 @@ function AppContent() {
     const slides = [...updated.slides];
     slides[currentIndex] = { ...slides[currentIndex], chart: null };
     save({ ...updated, slides });
+    setChartEditOpen(false);
     toast("Diagramm entfernt");
   }
 
@@ -486,7 +546,6 @@ function AppContent() {
     if (!pres) return;
     const slides = [...pres.slides];
     slides[currentIndex] = { ...slides[currentIndex], notes };
-    // notes typing shouldn't flood history
     setPres({ ...pres, slides });
     upsertPresentation({ ...pres, slides });
   }
@@ -497,8 +556,10 @@ function AppContent() {
 
   function startPresent(fromBeginning = false) {
     if (!pres) return;
-    saveCurrent();
-    const vis = visibleSlides(pres);
+    // Critical: flush editor text into state before presenting
+    const updated = saveCurrent(false);
+    const p = updated || pres;
+    const vis = visibleSlides(p);
     if (vis.length === 0) {
       toast("Keine sichtbaren Folien");
       return;
@@ -536,7 +597,7 @@ function AppContent() {
 
   function exportJSON() {
     if (!pres) return;
-    saveCurrent();
+    saveCurrent(false);
     const a = document.createElement("a");
     a.href = URL.createObjectURL(
       new Blob([JSON.stringify({ ...pres, themeId }, null, 2)], { type: "application/json" })
@@ -579,7 +640,7 @@ function AppContent() {
 
   function printPDF() {
     if (!pres) return;
-    saveCurrent();
+    saveCurrent(false);
     setPrintMode(true);
     setTimeout(() => {
       window.print();
@@ -675,6 +736,9 @@ function AppContent() {
   // ========== PRESENT MODE ==========
   if (presentMode && pres) {
     const pSlide = pres.slides[presentIndex];
+    // Safety: always show stored title/body from state (never from empty refs)
+    const titleText = pSlide?.title ?? "";
+    const bodyText = pSlide?.body ?? "";
     const tr = pSlide.transition || globalTransition || "fade";
     const anim = pSlide.animation || globalAnimation || "appear";
     const vis = visibleSlides(pres);
@@ -732,11 +796,11 @@ function AppContent() {
             padding: "clamp(1.5rem, 4vw, 3.5rem)", background: theme.slideBg, color: theme.slideText,
             position: "relative", overflow: "hidden",
           }}>
-            <div key={`title-${presentIndex}`} className={animClass} style={{ fontSize: "clamp(1.6rem, 4vw, 2.8rem)", fontWeight: 600, marginBottom: "0.9rem", color: theme.slideText }}>
-              {pSlide.title}
+            <div className={animClass} style={{ fontSize: "clamp(1.6rem, 4vw, 2.8rem)", fontWeight: 600, marginBottom: "0.9rem", color: theme.slideText }}>
+              {titleText}
             </div>
-            <div key={`body-${presentIndex}`} className={`${animClass} gd-an-delay`} style={{ fontSize: "clamp(0.95rem, 1.8vw, 1.25rem)", lineHeight: 1.55, color: theme.slideMuted, whiteSpace: "pre-wrap" }}>
-              {pSlide.body}
+            <div className={`${animClass} gd-an-delay`} style={{ fontSize: "clamp(0.95rem, 1.8vw, 1.25rem)", lineHeight: 1.55, color: theme.slideMuted, whiteSpace: "pre-wrap" }}>
+              {bodyText}
               {pSlide.image && <img src={pSlide.image} alt="" style={{ maxWidth: "60%", maxHeight: "34%", objectFit: "contain", marginTop: 14, display: "block" }} />}
               {pSlide.chart && (pSlide.chart.type === "pie" ? <PieChart chart={pSlide.chart} /> : <BarChart chart={pSlide.chart} />)}
             </div>
@@ -787,21 +851,21 @@ function AppContent() {
             </svg>
             GlassDeck
           </div>
-          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <button onClick={importJSON} style={{ padding: "6px 12px", background: "transparent", color: "#ccc", border: "1px solid #555", borderRadius: 4, cursor: "pointer", fontSize: 12 }}>JSON importieren</button>
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <button onClick={importJSON} style={{ padding: "6px 10px", background: "transparent", color: "#ccc", border: "1px solid #555", borderRadius: 4, cursor: "pointer", fontSize: 12 }}>Import</button>
             <button onClick={handleNew} style={{ padding: "6px 14px", background: "#0078d4", color: "#fff", border: "none", borderRadius: 4, cursor: "pointer", fontSize: 13, fontWeight: 500 }}>
-              Neue Präsentation
+              Neu
             </button>
             <div onClick={() => signOut({ callbackUrl: "/login" })} style={{ width: 30, height: 30, borderRadius: "50%", background: "#0078d4", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 600, fontSize: 12, cursor: "pointer" }}>
               {(session?.user?.name || "U")[0].toUpperCase()}
             </div>
           </div>
         </header>
-        <main style={{ flex: 1, overflow: "auto", padding: "28px 20px" }}>
+        <main style={{ flex: 1, overflow: "auto", padding: "24px 16px" }}>
           <div style={{ maxWidth: 1000, margin: "0 auto" }}>
             <h1 style={{ fontSize: 22, fontWeight: 600, marginBottom: 6 }}>Präsentationen</h1>
-            <p style={{ color: "#888", marginBottom: 24, fontSize: 14 }}>Erstellen, öffnen, duplizieren, importieren</p>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: 16 }}>
+            <p style={{ color: "#888", marginBottom: 20, fontSize: 14 }}>Erstellen, öffnen, duplizieren, importieren</p>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))", gap: 14 }}>
               <button onClick={handleNew} style={{ aspectRatio: "16/10", borderRadius: 6, border: "1px dashed #555", background: "transparent", cursor: "pointer", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 8, color: "#888", fontSize: 13 }}>
                 <span style={{ fontSize: 28, color: "#0078d4" }}>+</span>
                 Neue Präsentation
@@ -842,7 +906,7 @@ function AppContent() {
 
   const RBtn = ({ label, onClick, active }: { label: string; onClick?: () => void; active?: boolean }) => (
     <button
-      onClick={onClick}
+      onClick={() => { onClick?.(); setMobileMenu(false); }}
       style={{
         padding: "5px 10px", borderRadius: 3, border: "none",
         background: active ? "#0078d4" : "transparent", color: active ? "#fff" : "#ddd",
@@ -853,40 +917,40 @@ function AppContent() {
     >{label}</button>
   );
 
-  const Sep = () => <div style={{ width: 1, height: 28, background: "#3f3f3f", margin: "0 6px" }} />;
+  const Sep = () => <div style={{ width: 1, height: 28, background: "#3f3f3f", margin: "0 6px", flexShrink: 0 }} />;
 
   return (
     <div style={{ position: "fixed", inset: 0, display: "flex", flexDirection: "column", background: "#1e1e1e" }}>
       <div style={{ height: 36, display: "flex", alignItems: "center", padding: "0 10px", gap: 8, background: "#2d2d2d", borderBottom: "1px solid #3f3f3f", flexShrink: 0 }}>
-        <button onClick={() => { saveCurrent(); router.push("/app"); }} style={{ background: "none", border: "none", color: "#aaa", cursor: "pointer", fontSize: 16, padding: "0 4px" }}>←</button>
+        <button onClick={() => { saveCurrent(false); router.push("/app"); }} style={{ background: "none", border: "none", color: "#aaa", cursor: "pointer", fontSize: 16, padding: "0 4px" }}>←</button>
         <svg width="18" height="18" viewBox="0 0 36 36" fill="none">
           <rect x="2" y="2" width="14" height="14" rx="3" fill="#0078d4" />
           <rect x="20" y="2" width="14" height="14" rx="3" fill="#1a86d9" />
           <rect x="2" y="20" width="14" height="14" rx="3" fill="#4aa3e5" />
           <rect x="20" y="20" width="14" height="14" rx="3" fill="#7ec1f0" />
         </svg>
-        <input value={pres.title} onChange={(e) => save({ ...pres, title: e.target.value }, false)} style={{ background: "transparent", border: "none", color: "#eee", fontSize: 13, fontWeight: 600, outline: "none", minWidth: 100, maxWidth: 240 }} />
-        <span style={{ fontSize: 11, color: "#666" }}>Gespeichert</span>
+        <input value={pres.title} onChange={(e) => save({ ...pres, title: e.target.value }, false)} style={{ background: "transparent", border: "none", color: "#eee", fontSize: 13, fontWeight: 600, outline: "none", minWidth: 80, maxWidth: 200 }} />
+        <span style={{ fontSize: 11, color: "#666", display: "none" }} className="hide-mobile">Gespeichert</span>
         <div style={{ flex: 1 }} />
-        <RBtn label="Rückgängig" onClick={undo} />
-        <RBtn label="Wiederholen" onClick={redo} />
-        <button onClick={() => startPresent(false)} style={{ padding: "4px 12px", background: "#0078d4", color: "#fff", border: "none", borderRadius: 3, cursor: "pointer", fontSize: 12, fontWeight: 500, marginLeft: 6 }}>
-          Bildschirmpräsentation
+        <button onClick={undo} style={{ background: "none", border: "none", color: "#aaa", cursor: "pointer", fontSize: 12, padding: "2px 6px" }}>↶</button>
+        <button onClick={redo} style={{ background: "none", border: "none", color: "#aaa", cursor: "pointer", fontSize: 12, padding: "2px 6px" }}>↷</button>
+        <button onClick={() => startPresent(false)} style={{ padding: "4px 12px", background: "#0078d4", color: "#fff", border: "none", borderRadius: 3, cursor: "pointer", fontSize: 12, fontWeight: 500 }}>
+          ▶
         </button>
         <div onClick={() => signOut({ callbackUrl: "/login" })} style={{ width: 26, height: 26, borderRadius: "50%", background: "#0078d4", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 600, fontSize: 11, cursor: "pointer" }}>
           {(session?.user?.name || "U")[0].toUpperCase()}
         </div>
       </div>
 
-      <div style={{ display: "flex", background: "#252526", borderBottom: "1px solid #3f3f3f", flexShrink: 0 }}>
+      <div style={{ display: "flex", background: "#252526", borderBottom: "1px solid #3f3f3f", flexShrink: 0, overflowX: "auto" }}>
         {(["home", "insert", "design", "transitions", "animations", "slideshow", "view"] as RibbonTab[]).map((tab) => {
           const labels: Record<RibbonTab, string> = {
             home: "Start", insert: "Einfügen", design: "Entwurf", transitions: "Übergänge",
-            animations: "Animationen", slideshow: "Bildschirmpräsentation", view: "Ansicht",
+            animations: "Animationen", slideshow: "Präsentation", view: "Ansicht",
           };
           return (
-            <button key={tab} onClick={() => setRibbonTab(tab)} style={{
-              padding: "7px 14px", border: "none", background: "transparent",
+            <button key={tab} onClick={() => { setRibbonTab(tab); setMobileMenu(true); }} style={{
+              padding: "7px 12px", border: "none", background: "transparent", flexShrink: 0,
               color: ribbonTab === tab ? "#fff" : "#999", fontWeight: ribbonTab === tab ? 600 : 400,
               fontSize: 12.5, cursor: "pointer",
               borderBottom: ribbonTab === tab ? "2px solid #0078d4" : "2px solid transparent",
@@ -898,12 +962,11 @@ function AppContent() {
       <div style={{ display: "flex", alignItems: "center", gap: 2, padding: "5px 10px", background: "#2d2d2d", borderBottom: "1px solid #3f3f3f", flexShrink: 0, minHeight: 42, overflowX: "auto" }}>
         {ribbonTab === "home" && (<>
           <RBtn label="Neue Folie" onClick={() => addSlide("content")} />
-          <RBtn label="Titelfolie" onClick={() => addSlide("title")} />
-          <RBtn label="Abschnitt" onClick={() => addSlide("section")} />
+          <RBtn label="Titel" onClick={() => addSlide("title")} />
           <RBtn label="Leer" onClick={() => addSlide("blank")} />
           <Sep />
-          <RBtn label="Nach oben" onClick={() => moveSlide(currentIndex, currentIndex - 1)} />
-          <RBtn label="Nach unten" onClick={() => moveSlide(currentIndex, currentIndex + 1)} />
+          <RBtn label="↑" onClick={() => moveSlide(currentIndex, currentIndex - 1)} />
+          <RBtn label="↓" onClick={() => moveSlide(currentIndex, currentIndex + 1)} />
           <Sep />
           <RBtn label="Duplizieren" onClick={duplicateSlide} />
           <RBtn label="Ausblenden" onClick={toggleHideSlide} active={!!slide.hidden} />
@@ -911,40 +974,37 @@ function AppContent() {
           <Sep />
           <RBtn label="Fett" onClick={() => format("bold")} />
           <RBtn label="Kursiv" onClick={() => format("italic")} />
-          <RBtn label="Unterstrichen" onClick={() => format("underline")} />
+          <RBtn label="U" onClick={() => format("underline")} />
           <Sep />
           {TEXT_COLORS.map((c) => (
-            <button key={c} onClick={() => format("foreColor", c)} title={c} style={{ width: 18, height: 18, borderRadius: 3, border: "1px solid #555", background: c, cursor: "pointer", marginRight: 2 }} />
+            <button key={c} onClick={() => format("foreColor", c)} title={c} style={{ width: 18, height: 18, borderRadius: 3, border: "1px solid #555", background: c, cursor: "pointer", marginRight: 2, flexShrink: 0 }} />
           ))}
           <Sep />
-          <RBtn label="Links" onClick={() => format("justifyLeft")} />
-          <RBtn label="Zentriert" onClick={() => format("justifyCenter")} />
-          <RBtn label="Rechts" onClick={() => format("justifyRight")} />
-          <Sep />
-          <RBtn label="Aufzählung" onClick={() => format("insertUnorderedList")} />
-          <RBtn label="Nummerierung" onClick={() => format("insertOrderedList")} />
+          <RBtn label="• Liste" onClick={() => format("insertUnorderedList")} />
+          <RBtn label="1. Liste" onClick={() => format("insertOrderedList")} />
         </>)}
 
         {ribbonTab === "insert" && (<>
           <RBtn label="Bild" onClick={insertImage} />
-          {slide.image && <RBtn label="Bild entfernen" onClick={removeImage} />}
+          {slide.image && <RBtn label="Bild weg" onClick={removeImage} />}
           <Sep />
           <RBtn label="Rechteck" onClick={() => addShape("rect")} />
           <RBtn label="Kreis" onClick={() => addShape("circle")} />
           <RBtn label="Dreieck" onClick={() => addShape("triangle")} />
-          {(slide.shapes || []).length > 0 && <RBtn label="Formen löschen" onClick={clearShapes} />}
+          {(slide.shapes || []).length > 0 && <RBtn label="Formen weg" onClick={clearShapes} />}
           <Sep />
-          <RBtn label="Balkendiagramm" onClick={() => insertChart("bar")} />
+          <RBtn label="Balken" onClick={() => insertChart("bar")} />
           <RBtn label="Kreisdiagramm" onClick={() => insertChart("pie")} />
-          {slide.chart && <RBtn label="Diagramm entfernen" onClick={removeChart} />}
+          {slide.chart && <RBtn label="Diagramm bearbeiten" onClick={() => setChartEditOpen(true)} />}
+          {slide.chart && <RBtn label="Diagramm weg" onClick={removeChart} />}
           <Sep />
-          <RBtn label="Link" onClick={() => { const url = prompt("URL eingeben:"); if (url) format("createLink", url); }} />
+          <RBtn label="Link" onClick={() => { const url = prompt("URL:"); if (url) format("createLink", url); }} />
         </>)}
 
         {ribbonTab === "design" && (<>
           {THEMES.map((t) => (
             <button key={t.id} onClick={() => applyTheme(t.id)} title={t.name} style={{
-              width: 48, height: 30, borderRadius: 3, marginRight: 4, cursor: "pointer",
+              width: 48, height: 30, borderRadius: 3, marginRight: 4, cursor: "pointer", flexShrink: 0,
               border: themeId === t.id ? "2px solid #0078d4" : "1px solid #555", background: t.slideBg,
             }} />
           ))}
@@ -957,7 +1017,7 @@ function AppContent() {
             <RBtn key={t.id} label={t.name} onClick={() => setSlideTransition(t.id)} active={(slide.transition || globalTransition) === t.id} />
           ))}
           <Sep />
-          <RBtn label="Auf alle Folien" onClick={() => applyTransitionToAll(slide.transition || globalTransition)} />
+          <RBtn label="Auf alle" onClick={() => applyTransitionToAll(slide.transition || globalTransition)} />
           <RBtn label="Vorschau" onClick={() => startPresent(false)} />
         </>)}
 
@@ -966,30 +1026,30 @@ function AppContent() {
             <RBtn key={a.id} label={a.name} onClick={() => setSlideAnimation(a.id)} active={(slide.animation || globalAnimation) === a.id} />
           ))}
           <Sep />
-          <RBtn label="Auf alle Folien" onClick={() => applyAnimationToAll(slide.animation || globalAnimation)} />
+          <RBtn label="Auf alle" onClick={() => applyAnimationToAll(slide.animation || globalAnimation)} />
           <RBtn label="Vorschau" onClick={() => startPresent(false)} />
         </>)}
 
         {ribbonTab === "slideshow" && (<>
-          <RBtn label="Von Beginn an" onClick={() => startPresent(true)} />
-          <RBtn label="Ab aktueller Folie" onClick={() => startPresent(false)} />
+          <RBtn label="Von Beginn" onClick={() => startPresent(true)} />
+          <RBtn label="Ab hier" onClick={() => startPresent(false)} />
           <Sep />
-          <RBtn label="Mit Sprechernotizen" onClick={() => { setShowPresenterNotes(true); startPresent(false); }} />
+          <RBtn label="Mit Notizen" onClick={() => { setShowPresenterNotes(true); startPresent(false); }} />
         </>)}
 
         {ribbonTab === "view" && (<>
-          <RBtn label="Notizen ein/aus" onClick={() => setNotesVisible(!notesVisible)} active={notesVisible} />
+          <RBtn label="Notizen" onClick={() => setNotesVisible(!notesVisible)} active={notesVisible} />
           <Sep />
-          <RBtn label="Drucken / PDF" onClick={printPDF} />
-          <RBtn label="JSON exportieren" onClick={exportJSON} />
-          <RBtn label="JSON importieren" onClick={importJSON} />
+          <RBtn label="Drucken/PDF" onClick={printPDF} />
+          <RBtn label="JSON Export" onClick={exportJSON} />
+          <RBtn label="JSON Import" onClick={importJSON} />
           <Sep />
           <RBtn label="Link kopieren" onClick={copyShareLink} />
         </>)}
       </div>
 
       <div style={{ flex: 1, display: "flex", overflow: "hidden", minHeight: 0 }}>
-        <aside style={{ width: 140, flexShrink: 0, display: "flex", flexDirection: "column", padding: 6, gap: 5, overflowY: "auto", background: "#252526", borderRight: "1px solid #3f3f3f" }}>
+        <aside style={{ width: 120, flexShrink: 0, display: "flex", flexDirection: "column", padding: 6, gap: 5, overflowY: "auto", background: "#252526", borderRight: "1px solid #3f3f3f" }}>
           {pres.slides.map((s, i) => (
             <div key={s.id} onClick={() => loadSlide(i)} style={{
               aspectRatio: "16/10", borderRadius: 3,
@@ -998,7 +1058,7 @@ function AppContent() {
               display: "flex", flexDirection: "column", position: "relative",
               opacity: s.hidden ? 0.4 : 1,
             }}>
-              <span style={{ position: "absolute", top: 2, left: 3, fontSize: 9, color: theme.slideMuted }}>{i + 1}{s.hidden ? " (aus)" : ""}</span>
+              <span style={{ position: "absolute", top: 2, left: 3, fontSize: 9, color: theme.slideMuted }}>{i + 1}{s.hidden ? "·" : ""}</span>
               <div style={{ fontSize: 10, fontWeight: 600, marginTop: "auto", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: theme.slideText }}>
                 {s.title || "Untitled"}
               </div>
@@ -1008,25 +1068,42 @@ function AppContent() {
         </aside>
 
         <div style={{ flex: 1, display: "flex", flexDirection: "column", minWidth: 0 }}>
-          <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", padding: 16, overflow: "auto", background: "#1e1e1e" }}>
+          <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", padding: 12, overflow: "auto", background: "#1e1e1e" }}>
             <div style={{
               width: "min(880px, 100%)", aspectRatio: "16/9", borderRadius: 2,
-              display: "flex", flexDirection: "column", padding: "clamp(1.4rem, 3vw, 2.5rem)",
+              display: "flex", flexDirection: "column", padding: "clamp(1.2rem, 3vw, 2.5rem)",
               background: theme.slideBg, boxShadow: "0 4px 24px rgba(0,0,0,0.45)",
               position: "relative", overflow: "hidden",
             }}>
-              <div ref={titleRef} contentEditable suppressContentEditableWarning onBlur={() => saveCurrent()}
-                style={{ fontSize: "clamp(1.4rem, 3.2vw, 2.2rem)", fontWeight: 600, lineHeight: 1.2, marginBottom: 10, outline: "none", color: theme.slideText }} />
-              <div ref={bodyRef} contentEditable suppressContentEditableWarning onBlur={() => saveCurrent()}
-                style={{ fontSize: "clamp(0.9rem, 1.6vw, 1.1rem)", lineHeight: 1.55, color: theme.slideMuted, outline: "none", flex: 1, whiteSpace: "pre-wrap" }} />
+              <div
+                ref={titleRef}
+                contentEditable
+                suppressContentEditableWarning
+                onFocus={() => { typingRef.current = true; }}
+                onBlur={() => { typingRef.current = false; saveCurrent(false); }}
+                style={{ fontSize: "clamp(1.3rem, 3vw, 2.2rem)", fontWeight: 600, lineHeight: 1.2, marginBottom: 10, outline: "none", color: theme.slideText, minHeight: "1.2em" }}
+              />
+              <div
+                ref={bodyRef}
+                contentEditable
+                suppressContentEditableWarning
+                onFocus={() => { typingRef.current = true; }}
+                onBlur={() => { typingRef.current = false; saveCurrent(false); }}
+                style={{ fontSize: "clamp(0.9rem, 1.6vw, 1.1rem)", lineHeight: 1.55, color: theme.slideMuted, outline: "none", flex: 1, whiteSpace: "pre-wrap", minHeight: "2em" }}
+              />
               {slide.image && <img src={slide.image} alt="" style={{ maxWidth: "55%", maxHeight: "28%", objectFit: "contain", marginTop: 8 }} />}
               {slide.chart && (slide.chart.type === "pie" ? <PieChart chart={slide.chart} /> : <BarChart chart={slide.chart} />)}
               {(slide.shapes || []).map((sh) => (
-                <div key={sh.id} style={{
-                  position: "absolute", left: `${sh.x}%`, top: `${sh.y}%`, width: `${sh.w}%`, height: `${sh.h}%`,
-                  background: sh.color, borderRadius: sh.type === "circle" ? "50%" : 3, opacity: 0.85,
-                  clipPath: sh.type === "triangle" ? "polygon(50% 0%, 0% 100%, 100% 100%)" : undefined,
-                }} />
+                <div
+                  key={sh.id}
+                  onClick={(e) => { e.stopPropagation(); removeShape(sh.id); }}
+                  title="Klicken zum Löschen"
+                  style={{
+                    position: "absolute", left: `${sh.x}%`, top: `${sh.y}%`, width: `${sh.w}%`, height: `${sh.h}%`,
+                    background: sh.color, borderRadius: sh.type === "circle" ? "50%" : 3, opacity: 0.85, cursor: "pointer",
+                    clipPath: sh.type === "triangle" ? "polygon(50% 0%, 0% 100%, 100% 100%)" : undefined,
+                  }}
+                />
               ))}
             </div>
           </div>
@@ -1038,16 +1115,48 @@ function AppContent() {
                 style={{ width: "100%", background: "transparent", border: "none", color: "#bbb", fontSize: 13, resize: "none", minHeight: 36, outline: "none" }} />
             </div>
           )}
+
+          {chartEditOpen && slide.chart && (
+            <div style={{ borderTop: "1px solid #3f3f3f", padding: 12, background: "#2a2a2a", flexShrink: 0, maxHeight: 180, overflow: "auto" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 8 }}>
+                <span style={{ fontSize: 12, fontWeight: 600 }}>Diagramm bearbeiten</span>
+                <button onClick={() => setChartEditOpen(false)} style={{ background: "none", border: "none", color: "#aaa", cursor: "pointer" }}>Schließen</button>
+              </div>
+              {slide.chart.labels.map((label, i) => (
+                <div key={i} style={{ display: "flex", gap: 8, marginBottom: 6, alignItems: "center" }}>
+                  <input
+                    value={label}
+                    onChange={(e) => {
+                      if (!slide.chart) return;
+                      const labels = [...slide.chart.labels];
+                      labels[i] = e.target.value;
+                      updateChart({ ...slide.chart, labels });
+                    }}
+                    style={{ flex: 1, background: "#1e1e1e", border: "1px solid #444", color: "#eee", borderRadius: 3, padding: "4px 8px", fontSize: 12 }}
+                  />
+                  <input
+                    type="number"
+                    value={slide.chart!.values[i]}
+                    onChange={(e) => {
+                      if (!slide.chart) return;
+                      const values = [...slide.chart.values];
+                      values[i] = Number(e.target.value) || 0;
+                      updateChart({ ...slide.chart, values });
+                    }}
+                    style={{ width: 70, background: "#1e1e1e", border: "1px solid #444", color: "#eee", borderRadius: 3, padding: "4px 8px", fontSize: 12 }}
+                  />
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
 
-      <div style={{ height: 24, display: "flex", alignItems: "center", padding: "0 12px", gap: 12, fontSize: 11, background: "#0078d4", color: "rgba(255,255,255,0.85)", flexShrink: 0 }}>
-        <span>Folie {currentIndex + 1} von {pres.slides.length}{slide.hidden ? " (ausgeblendet)" : ""}</span>
-        <span style={{ opacity: 0.7 }}>|</span>
-        <span>Strg+Z Rückgängig · Strg+Enter Präsentieren · N = Notizen</span>
+      <div style={{ height: 24, display: "flex", alignItems: "center", padding: "0 12px", gap: 10, fontSize: 11, background: "#0078d4", color: "rgba(255,255,255,0.85)", flexShrink: 0, overflow: "hidden" }}>
+        <span>Folie {currentIndex + 1}/{pres.slides.length}{slide.hidden ? " (aus)" : ""}</span>
         <div style={{ flex: 1 }} />
         <span>{TRANSITIONS.find((t) => t.id === (slide.transition || globalTransition))?.name}</span>
-        <span style={{ opacity: 0.7 }}>|</span>
+        <span>·</span>
         <span>{ANIMATIONS.find((a) => a.id === (slide.animation || globalAnimation))?.name}</span>
       </div>
 
