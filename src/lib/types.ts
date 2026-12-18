@@ -7,6 +7,7 @@ export interface Slide {
   image: string | null;
   shapes: Shape[];
   transition?: string;
+  animation?: string;
   bg?: string;
 }
 
@@ -33,21 +34,23 @@ export const defaultSlides: Slide[] = [
   {
     id: "1",
     title: "Willkommen",
-    body: "Klicke hier, um Text zu bearbeiten.\n\n• Neue Folien über Start → Neue Folie\n• Bilder über Einfügen\n• Themen über Entwurf",
+    body: "Klicke hier, um Text zu bearbeiten.\n\n• Neue Folien über Start\n• Animationen über den Tab Animationen\n• Übergänge über den Tab Übergänge",
     notes: "Begrüßung",
     layout: "content",
     image: null,
     shapes: [],
     transition: "fade",
+    animation: "appear",
   },
   {
     id: "2",
     title: "Inhalte hinzufügen",
-    body: "Nutze die Registerkarten oben:\n\nStart – Formatierung & Folien\nEinfügen – Bilder & Formen\nEntwurf – Farben & Themes\nÜbergänge – Folienwechsel",
+    body: "Nutze die Registerkarten oben:\n\nStart – Formatierung & Folien\nEinfügen – Bilder & Formen\nEntwurf – Farben\nÜbergänge – Folienwechsel\nAnimationen – Einblendeffekte",
     notes: "",
     layout: "content",
     image: null,
     shapes: [],
     transition: "fade",
+    animation: "fly-in",
   },
 ];
