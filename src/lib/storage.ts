@@ -34,6 +34,21 @@ export function createPresentation(title = "Unbenannte Präsentation"): Presenta
   return pres;
 }
 
+export function duplicatePresentation(id: string): Presentation | null {
+  const src = getPresentation(id);
+  if (!src) return null;
+  const copy: Presentation = {
+    ...JSON.parse(JSON.stringify(src)),
+    id: uuid(),
+    title: `${src.title || "Unbenannt"} (Kopie)`,
+    updatedAt: new Date().toISOString(),
+  };
+  const list = loadPresentations();
+  list.unshift(copy);
+  savePresentations(list);
+  return copy;
+}
+
 export function upsertPresentation(pres: Presentation) {
   const list = loadPresentations();
   const idx = list.findIndex((p) => p.id === pres.id);

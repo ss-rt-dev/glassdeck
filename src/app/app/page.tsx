@@ -12,6 +12,7 @@ import {
   upsertPresentation,
   deletePresentation,
   renamePresentation,
+  duplicatePresentation,
 } from "@/lib/storage";
 
 type RibbonTab = "home" | "insert" | "design" | "transitions" | "animations" | "slideshow" | "view";
@@ -61,6 +62,7 @@ function AppContent() {
   const [themeId, setThemeId] = useState("white");
   const [globalTransition, setGlobalTransition] = useState("fade");
   const [globalAnimation, setGlobalAnimation] = useState("appear");
+  const [printMode, setPrintMode] = useState(false);
 
   const titleRef = useRef<HTMLDivElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -112,6 +114,13 @@ function AppContent() {
     deletePresentation(id);
     refreshList();
     if (presId === id) router.replace("/app");
+  }
+
+  function handleDuplicate(id: string, e: React.MouseEvent) {
+    e.stopPropagation();
+    const copy = duplicatePresentation(id);
+    refreshList();
+    if (copy) toast("Kopie erstellt");
   }
 
   function handleRename(id: string, title: string) {
@@ -216,6 +225,17 @@ function AppContent() {
     save({ ...updated, slides });
     setCurrentIndex(currentIndex + 1);
     toast("Dupliziert");
+  }
+
+  function moveSlide(from: number, to: number) {
+    if (!pres || to < 0 || to >= pres.slides.length) return;
+    const updated = saveCurrent();
+    if (!updated) return;
+    const slides = [...updated.slides];
+    const [item] = slides.splice(from, 1);
+    slides.splice(to, 0, item);
+    save({ ...updated, slides });
+    setCurrentIndex(to);
   }
 
   function applyLayout(layout: Slide["layout"]) {
@@ -378,20 +398,61 @@ function AppContent() {
     );
     a.download = `${pres.title || "presentation"}.json`;
     a.click();
-    toast("Exportiert");
+    toast("JSON exportiert");
   }
 
+  function printPDF() {
+    if (!pres) return;
+    saveCurrent();
+    setPrintMode(true);
+    setTimeout(() => {
+      window.print();
+      setPrintMode(false);
+    }, 150);
+  }
+
+  // Editor keyboard shortcuts
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      if (!presentMode) return;
-      if (e.key === "Escape") setPresentMode(false);
-      if (e.key === "ArrowRight" || e.key === " " || e.key === "PageDown") {
-        e.preventDefault();
-        presentNext();
+      if (presentMode) {
+        if (e.key === "Escape") setPresentMode(false);
+        if (e.key === "ArrowRight" || e.key === " " || e.key === "PageDown") {
+          e.preventDefault();
+          presentNext();
+        }
+        if (e.key === "ArrowLeft" || e.key === "PageUp") {
+          e.preventDefault();
+          presentPrev();
+        }
+        return;
       }
-      if (e.key === "ArrowLeft" || e.key === "PageUp") {
+
+      if (view !== "editor" || !pres) return;
+      const mod = e.metaKey || e.ctrlKey;
+
+      if (mod && e.key === "s") {
         e.preventDefault();
-        presentPrev();
+        saveCurrent();
+        toast("Gespeichert");
+      }
+      if (mod && e.key === "Enter") {
+        e.preventDefault();
+        startPresent(false);
+      }
+      if (mod && e.key === "p") {
+        e.preventDefault();
+        printPDF();
+      }
+      if (mod && e.shiftKey && e.key === "ArrowUp") {
+        e.preventDefault();
+        moveSlide(currentIndex, currentIndex - 1);
+      }
+      if (mod && e.shiftKey && e.key === "ArrowDown") {
+        e.preventDefault();
+        moveSlide(currentIndex, currentIndex + 1);
+      }
+      if ((e.key === "Delete" || e.key === "Backspace") && (e.target as HTMLElement)?.getAttribute?.("contenteditable") !== "true" && (e.target as HTMLElement)?.tagName !== "TEXTAREA" && (e.target as HTMLElement)?.tagName !== "INPUT") {
+        // only if not editing text
       }
     }
     window.addEventListener("keydown", onKey);
@@ -406,6 +467,24 @@ function AppContent() {
     );
   }
 
+  // Print layout (hidden unless printing)
+  if (printMode && pres) {
+    return (
+      <div id="print-root">
+        {pres.slides.map((s, i) => (
+          <div key={s.id} className="print-slide" style={{ background: theme.slideBg, color: theme.slideText }}>
+            <div style={{ fontSize: 32, fontWeight: 600, marginBottom: 16 }}>{s.title}</div>
+            <div style={{ fontSize: 18, lineHeight: 1.55, color: theme.slideMuted, whiteSpace: "pre-wrap" }}>{s.body}</div>
+            {s.image && <img src={s.image} alt="" style={{ maxWidth: "60%", marginTop: 16 }} />}
+            <div style={{ position: "absolute", bottom: 16, right: 24, fontSize: 12, opacity: 0.5 }}>
+              {i + 1} / {pres.slides.length}
+            </div>
+          </div>
+        ))}
+      </div>
+    );
+  }
+
   // ========== PRESENT MODE ==========
   if (presentMode && pres) {
     const pSlide = pres.slides[presentIndex];
@@ -413,45 +492,23 @@ function AppContent() {
     const anim = pSlide.animation || globalAnimation || "appear";
 
     const transitionClass =
-      tr === "slide"
-        ? "gd-tr-slide"
-        : tr === "scale"
-        ? "gd-tr-scale"
-        : tr === "up"
-        ? "gd-tr-up"
-        : tr === "down"
-        ? "gd-tr-down"
-        : tr === "none"
-        ? "gd-tr-none"
-        : "gd-tr-fade";
+      tr === "slide" ? "gd-tr-slide"
+      : tr === "scale" ? "gd-tr-scale"
+      : tr === "up" ? "gd-tr-up"
+      : tr === "down" ? "gd-tr-down"
+      : tr === "none" ? "gd-tr-none"
+      : "gd-tr-fade";
 
     const animClass =
-      anim === "fly-in"
-        ? "gd-an-fly"
-        : anim === "fly-left"
-        ? "gd-an-left"
-        : anim === "zoom"
-        ? "gd-an-zoom"
-        : anim === "wipe"
-        ? "gd-an-wipe"
-        : anim === "none"
-        ? "gd-an-none"
-        : "gd-an-appear";
+      anim === "fly-in" ? "gd-an-fly"
+      : anim === "fly-left" ? "gd-an-left"
+      : anim === "zoom" ? "gd-an-zoom"
+      : anim === "wipe" ? "gd-an-wipe"
+      : anim === "none" ? "gd-an-none"
+      : "gd-an-appear";
 
     return (
-      <div
-        style={{
-          position: "fixed",
-          inset: 0,
-          background: "#000",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          zIndex: 50,
-          cursor: "pointer",
-        }}
-        onClick={presentNext}
-      >
+      <div style={{ position: "fixed", inset: 0, background: "#000", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 50, cursor: "pointer" }} onClick={presentNext}>
         <style>{`
           @keyframes gdTrFade { from { opacity: 0; } to { opacity: 1; } }
           @keyframes gdTrSlide { from { opacity: 0; transform: translateX(70px); } to { opacity: 1; transform: none; } }
@@ -463,140 +520,50 @@ function AppContent() {
           @keyframes gdAnLeft { from { opacity: 0; transform: translateX(-40px); } to { opacity: 1; transform: none; } }
           @keyframes gdAnZoom { from { opacity: 0; transform: scale(0.7); } to { opacity: 1; transform: none; } }
           @keyframes gdAnWipe { from { opacity: 0; clip-path: inset(0 100% 0 0); } to { opacity: 1; clip-path: inset(0 0 0 0); } }
-
           .gd-tr-fade { animation: gdTrFade 0.4s ease both; }
           .gd-tr-slide { animation: gdTrSlide 0.45s ease both; }
           .gd-tr-scale { animation: gdTrScale 0.4s ease both; }
           .gd-tr-up { animation: gdTrUp 0.45s ease both; }
           .gd-tr-down { animation: gdTrDown 0.45s ease both; }
           .gd-tr-none { opacity: 1; }
-
           .gd-an-appear { animation: gdAnAppear 0.5s ease 0.12s both; }
           .gd-an-fly { animation: gdAnFly 0.55s ease 0.12s both; }
           .gd-an-left { animation: gdAnLeft 0.5s ease 0.12s both; }
           .gd-an-zoom { animation: gdAnZoom 0.5s ease 0.12s both; }
           .gd-an-wipe { animation: gdAnWipe 0.55s ease 0.12s both; }
           .gd-an-none { opacity: 1; }
-
           .gd-an-delay { animation-delay: 0.28s !important; }
         `}</style>
 
-        <div
-          key={`slide-${presentIndex}`}
-          className={transitionClass}
-          style={{
-            width: "min(1100px, 94vw)",
-            aspectRatio: "16/9",
-            borderRadius: 2,
-            display: "flex",
-            flexDirection: "column",
-            justifyContent: "center",
-            padding: "clamp(1.5rem, 4vw, 3.5rem)",
-            background: theme.slideBg,
-            color: theme.slideText,
-            position: "relative",
-            overflow: "hidden",
-          }}
-        >
-          <div
-            key={`title-${presentIndex}`}
-            className={animClass}
-            style={{
-              fontSize: "clamp(1.8rem, 4.5vw, 3rem)",
-              fontWeight: 600,
-              marginBottom: "0.9rem",
-              color: theme.slideText,
-            }}
-          >
+        <div key={`slide-${presentIndex}`} className={transitionClass} style={{
+          width: "min(1100px, 94vw)", aspectRatio: "16/9", borderRadius: 2,
+          display: "flex", flexDirection: "column", justifyContent: "center",
+          padding: "clamp(1.5rem, 4vw, 3.5rem)", background: theme.slideBg, color: theme.slideText,
+          position: "relative", overflow: "hidden",
+        }}>
+          <div key={`title-${presentIndex}`} className={animClass} style={{ fontSize: "clamp(1.8rem, 4.5vw, 3rem)", fontWeight: 600, marginBottom: "0.9rem", color: theme.slideText }}>
             {pSlide.title}
           </div>
-          <div
-            key={`body-${presentIndex}`}
-            className={`${animClass} gd-an-delay`}
-            style={{
-              fontSize: "clamp(1rem, 2vw, 1.3rem)",
-              lineHeight: 1.55,
-              color: theme.slideMuted,
-              whiteSpace: "pre-wrap",
-            }}
-          >
+          <div key={`body-${presentIndex}`} className={`${animClass} gd-an-delay`} style={{ fontSize: "clamp(1rem, 2vw, 1.3rem)", lineHeight: 1.55, color: theme.slideMuted, whiteSpace: "pre-wrap" }}>
             {pSlide.body}
-            {pSlide.image && (
-              <img
-                src={pSlide.image}
-                alt=""
-                style={{
-                  maxWidth: "65%",
-                  maxHeight: "38%",
-                  objectFit: "contain",
-                  marginTop: 14,
-                  display: "block",
-                }}
-              />
-            )}
+            {pSlide.image && <img src={pSlide.image} alt="" style={{ maxWidth: "65%", maxHeight: "38%", objectFit: "contain", marginTop: 14, display: "block" }} />}
           </div>
           {(pSlide.shapes || []).map((sh) => (
-            <div
-              key={sh.id}
-              className={animClass}
-              style={{
-                position: "absolute",
-                left: `${sh.x}%`,
-                top: `${sh.y}%`,
-                width: `${sh.w}%`,
-                height: `${sh.h}%`,
-                background: sh.color,
-                borderRadius: sh.type === "circle" ? "50%" : sh.type === "triangle" ? 0 : 4,
-                opacity: 0.85,
-                clipPath: sh.type === "triangle" ? "polygon(50% 0%, 0% 100%, 100% 100%)" : undefined,
-              }}
-            />
+            <div key={sh.id} className={animClass} style={{
+              position: "absolute", left: `${sh.x}%`, top: `${sh.y}%`, width: `${sh.w}%`, height: `${sh.h}%`,
+              background: sh.color, borderRadius: sh.type === "circle" ? "50%" : sh.type === "triangle" ? 0 : 4, opacity: 0.85,
+              clipPath: sh.type === "triangle" ? "polygon(50% 0%, 0% 100%, 100% 100%)" : undefined,
+            }} />
           ))}
         </div>
 
-        <button
-          onClick={(e) => {
-            e.stopPropagation();
-            setPresentMode(false);
-          }}
-          style={{
-            position: "fixed",
-            top: 14,
-            right: 14,
-            padding: "6px 14px",
-            background: "#333",
-            color: "#eee",
-            border: "1px solid #555",
-            borderRadius: 4,
-            cursor: "pointer",
-            fontSize: 13,
-            zIndex: 60,
-          }}
-        >
+        <button onClick={(e) => { e.stopPropagation(); setPresentMode(false); }} style={{ position: "fixed", top: 14, right: 14, padding: "6px 14px", background: "#333", color: "#eee", border: "1px solid #555", borderRadius: 4, cursor: "pointer", fontSize: 13, zIndex: 60 }}>
           Beenden (Esc)
         </button>
 
-        <div
-          style={{
-            position: "fixed",
-            bottom: 16,
-            left: "50%",
-            transform: "translateX(-50%)",
-            display: "flex",
-            gap: 10,
-            alignItems: "center",
-            background: "#222",
-            padding: "6px 14px",
-            borderRadius: 4,
-            border: "1px solid #444",
-            zIndex: 60,
-          }}
-          onClick={(e) => e.stopPropagation()}
-        >
+        <div style={{ position: "fixed", bottom: 16, left: "50%", transform: "translateX(-50%)", display: "flex", gap: 10, alignItems: "center", background: "#222", padding: "6px 14px", borderRadius: 4, border: "1px solid #444", zIndex: 60 }} onClick={(e) => e.stopPropagation()}>
           <button onClick={presentPrev} style={{ background: "none", border: "none", color: "#ccc", cursor: "pointer", fontSize: 16 }}>←</button>
-          <span style={{ fontSize: 12, color: "#aaa", minWidth: 50, textAlign: "center" }}>
-            {presentIndex + 1} / {pres.slides.length}
-          </span>
+          <span style={{ fontSize: 12, color: "#aaa", minWidth: 50, textAlign: "center" }}>{presentIndex + 1} / {pres.slides.length}</span>
           <button onClick={presentNext} style={{ background: "none", border: "none", color: "#ccc", cursor: "pointer", fontSize: 16 }}>→</button>
         </div>
       </div>
@@ -629,7 +596,7 @@ function AppContent() {
         <main style={{ flex: 1, overflow: "auto", padding: "28px 20px" }}>
           <div style={{ maxWidth: 1000, margin: "0 auto" }}>
             <h1 style={{ fontSize: 22, fontWeight: 600, marginBottom: 6 }}>Präsentationen</h1>
-            <p style={{ color: "#888", marginBottom: 24, fontSize: 14 }}>Erstellen und verwalten</p>
+            <p style={{ color: "#888", marginBottom: 24, fontSize: 14 }}>Erstellen, öffnen, duplizieren</p>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: 16 }}>
               <button onClick={handleNew} style={{ aspectRatio: "16/10", borderRadius: 6, border: "1px dashed #555", background: "transparent", cursor: "pointer", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 8, color: "#888", fontSize: 13 }}>
                 <span style={{ fontSize: 28, color: "#0078d4" }}>+</span>
@@ -642,7 +609,10 @@ function AppContent() {
                       <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 4 }}>{p.slides[0]?.title || "Leer"}</div>
                       <div style={{ fontSize: 11, color: "#777" }}>{p.slides.length} Folien</div>
                     </div>
-                    <button onClick={(e) => handleDelete(p.id, e)} style={{ position: "absolute", top: 6, right: 6, width: 24, height: 24, borderRadius: 4, border: "none", background: "#333", color: "#e66", cursor: "pointer", fontSize: 14 }}>×</button>
+                    <div style={{ position: "absolute", top: 6, right: 6, display: "flex", gap: 4 }}>
+                      <button onClick={(e) => handleDuplicate(p.id, e)} title="Duplizieren" style={{ width: 24, height: 24, borderRadius: 4, border: "none", background: "#333", color: "#ccc", cursor: "pointer", fontSize: 12 }}>⧉</button>
+                      <button onClick={(e) => handleDelete(p.id, e)} title="Löschen" style={{ width: 24, height: 24, borderRadius: 4, border: "none", background: "#333", color: "#e66", cursor: "pointer", fontSize: 14 }}>×</button>
+                    </div>
                   </div>
                   <div style={{ padding: "8px 12px" }}>
                     {editingTitleId === p.id ? (
@@ -669,20 +639,13 @@ function AppContent() {
     <button
       onClick={onClick}
       style={{
-        padding: "5px 10px",
-        borderRadius: 3,
-        border: "none",
-        background: active ? "#0078d4" : "transparent",
-        color: active ? "#fff" : "#ddd",
-        cursor: "pointer",
-        fontSize: 12,
-        whiteSpace: "nowrap",
+        padding: "5px 10px", borderRadius: 3, border: "none",
+        background: active ? "#0078d4" : "transparent", color: active ? "#fff" : "#ddd",
+        cursor: "pointer", fontSize: 12, whiteSpace: "nowrap",
       }}
       onMouseEnter={(e) => { if (!active) e.currentTarget.style.background = "#3c3c3c"; }}
       onMouseLeave={(e) => { if (!active) e.currentTarget.style.background = active ? "#0078d4" : "transparent"; }}
-    >
-      {label}
-    </button>
+    >{label}</button>
   );
 
   const Sep = () => <div style={{ width: 1, height: 28, background: "#3f3f3f", margin: "0 6px" }} />;
@@ -711,13 +674,8 @@ function AppContent() {
       <div style={{ display: "flex", background: "#252526", borderBottom: "1px solid #3f3f3f", flexShrink: 0 }}>
         {(["home", "insert", "design", "transitions", "animations", "slideshow", "view"] as RibbonTab[]).map((tab) => {
           const labels: Record<RibbonTab, string> = {
-            home: "Start",
-            insert: "Einfügen",
-            design: "Entwurf",
-            transitions: "Übergänge",
-            animations: "Animationen",
-            slideshow: "Bildschirmpräsentation",
-            view: "Ansicht",
+            home: "Start", insert: "Einfügen", design: "Entwurf", transitions: "Übergänge",
+            animations: "Animationen", slideshow: "Bildschirmpräsentation", view: "Ansicht",
           };
           return (
             <button key={tab} onClick={() => setRibbonTab(tab)} style={{
@@ -737,8 +695,8 @@ function AppContent() {
           <RBtn label="Abschnitt" onClick={() => addSlide("section")} />
           <RBtn label="Leer" onClick={() => addSlide("blank")} />
           <Sep />
-          <RBtn label="Layout: Inhalt" onClick={() => applyLayout("content")} />
-          <RBtn label="Layout: Titel" onClick={() => applyLayout("title")} />
+          <RBtn label="Nach oben" onClick={() => moveSlide(currentIndex, currentIndex - 1)} />
+          <RBtn label="Nach unten" onClick={() => moveSlide(currentIndex, currentIndex + 1)} />
           <Sep />
           <RBtn label="Duplizieren" onClick={duplicateSlide} />
           <RBtn label="Löschen" onClick={() => deleteSlide(currentIndex)} />
@@ -804,7 +762,8 @@ function AppContent() {
         {ribbonTab === "view" && (<>
           <RBtn label="Notizen ein/aus" onClick={() => setNotesVisible(!notesVisible)} active={notesVisible} />
           <Sep />
-          <RBtn label="Als JSON exportieren" onClick={exportJSON} />
+          <RBtn label="Drucken / PDF" onClick={printPDF} />
+          <RBtn label="JSON exportieren" onClick={exportJSON} />
         </>)}
       </div>
 
@@ -862,12 +821,12 @@ function AppContent() {
       <div style={{ height: 24, display: "flex", alignItems: "center", padding: "0 12px", gap: 14, fontSize: 11, background: "#0078d4", color: "rgba(255,255,255,0.85)", flexShrink: 0 }}>
         <span>Folie {currentIndex + 1} von {pres.slides.length}</span>
         <span style={{ opacity: 0.7 }}>|</span>
-        <span>Deutsch</span>
+        <span>Strg+Enter Präsentieren · Strg+P Drucken · Strg+Shift+↑↓ Verschieben</span>
         <div style={{ flex: 1 }} />
         <button onClick={() => setNotesVisible(!notesVisible)} style={{ background: "none", border: "none", color: "rgba(255,255,255,0.85)", cursor: "pointer", fontSize: 11 }}>Notizen</button>
-        <span>{TRANSITIONS.find((t) => t.id === (slide.transition || globalTransition))?.name || "Keine"}</span>
+        <span>{TRANSITIONS.find((t) => t.id === (slide.transition || globalTransition))?.name}</span>
         <span style={{ opacity: 0.7 }}>|</span>
-        <span>{ANIMATIONS.find((a) => a.id === (slide.animation || globalAnimation))?.name || "Keine"}</span>
+        <span>{ANIMATIONS.find((a) => a.id === (slide.animation || globalAnimation))?.name}</span>
       </div>
 
       <input ref={imageInputRef} type="file" accept="image/*" style={{ display: "none" }} onChange={handleImage} />
