@@ -13,7 +13,6 @@
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "next-auth": "^4.24.11",
-    "@auth/core": "^0.37.0",
     "uuid": "^11.0.3"
   },
   "devDependencies": {
