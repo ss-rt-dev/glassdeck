@@ -67,13 +67,8 @@ function AppContent() {
 
   const theme = THEMES.find((th) => th.id === themeId) || THEMES[0];
 
-  useEffect(() => {
-    setLocale(detectLocale());
-  }, []);
-
-  useEffect(() => {
-    if (status === "unauthenticated") router.replace("/login");
-  }, [status, router]);
+  useEffect(() => { setLocale(detectLocale()); }, []);
+  useEffect(() => { if (status === "unauthenticated") router.replace("/login"); }, [status, router]);
 
   const refreshList = useCallback(async () => {
     const { cloud, presentations: list } = await syncFromCloud();
@@ -191,7 +186,7 @@ function AppContent() {
     setShowPresenterNotes(false);
     setShowControls(true);
     setPresentMode(true);
-    try { await document.documentElement.requestFullscreen?.(); } catch { /* optional */ }
+    try { await document.documentElement.requestFullscreen?.(); } catch {}
   }
 
   function exitPresent() {
@@ -210,7 +205,6 @@ function AppContent() {
     if (!pres) return;
     saveCurrent();
     downloadGlassDeckFile({ ...pres, themeId }, themeId, ext);
-    toast(`${t(locale, "downloadGd")} (${ext})`);
   }
 
   function handleImport(e: React.ChangeEvent<HTMLInputElement>) {
@@ -228,9 +222,7 @@ function AppContent() {
         refreshList();
         router.push(`/app?id=${imported.id}`);
         toast(t(locale, "imported"));
-      } catch {
-        toast(t(locale, "importFailed"));
-      }
+      } catch { toast(t(locale, "importFailed")); }
     };
     reader.readAsText(file);
     e.target.value = "";
@@ -262,11 +254,7 @@ function AppContent() {
   });
 
   if (status === "loading") {
-    return (
-      <div style={{ display: "flex", height: "100vh", alignItems: "center", justifyContent: "center", background: "#1e1e1e" }}>
-        <p style={{ color: "#888" }}>{t(locale, "loading")}</p>
-      </div>
-    );
+    return <div style={{ display: "flex", height: "100vh", alignItems: "center", justifyContent: "center" }}><p style={{ color: "var(--text-muted)" }}>{t(locale, "loading")}</p></div>;
   }
 
   if (presentMode && pres) {
@@ -274,53 +262,31 @@ function AppContent() {
     const tr = pSlide.transition || globalTransition || "fade";
     const anim = pSlide.animation || globalAnimation || "appear";
     return (
-      <div
-        style={{ position: "fixed", inset: 0, background: "#000", display: "flex", flexDirection: "column", zIndex: 50, cursor: showControls ? "default" : "none" }}
+      <div style={{ position: "fixed", inset: 0, background: "#000", display: "flex", flexDirection: "column", zIndex: 50, cursor: showControls ? "default" : "none" }}
         onMouseMove={bumpControls}
-        onClick={() => { bumpControls(); if (presentIndex < pres.slides.length - 1) setPresentIndex(presentIndex + 1); }}
-      >
-        <style>{`
-          @keyframes gdFade { from { opacity: 0; } to { opacity: 1; } }
-          @keyframes gdSlide { from { opacity: 0; transform: translateX(60px); } to { opacity: 1; transform: none; } }
-          @keyframes gdScale { from { opacity: 0; transform: scale(0.88); } to { opacity: 1; transform: none; } }
-          @keyframes gdUp { from { opacity: 0; transform: translateY(40px); } to { opacity: 1; transform: none; } }
-          @keyframes gdAn { from { opacity: 0; } to { opacity: 1; } }
-          @keyframes gdFly { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
-          .tr-fade { animation: gdFade 0.4s ease both; }
-          .tr-slide { animation: gdSlide 0.45s ease both; }
-          .tr-scale { animation: gdScale 0.4s ease both; }
-          .tr-up { animation: gdUp 0.45s ease both; }
-          .tr-none { opacity: 1; }
-          .an-appear { animation: gdAn 0.5s ease 0.1s both; }
-          .an-fly-in { animation: gdFly 0.55s ease 0.1s both; }
-          .an-fly-left { animation: gdFly 0.5s ease 0.1s both; }
-          .an-zoom { animation: gdScale 0.5s ease 0.1s both; }
-          .an-none { opacity: 1; }
-          .an-delay { animation-delay: 0.25s !important; }
-        `}</style>
+        onClick={() => { bumpControls(); if (presentIndex < pres.slides.length - 1) setPresentIndex(presentIndex + 1); }}>
+        <style>{`@keyframes gdFade{from{opacity:0}to{opacity:1}}@keyframes gdSlide{from{opacity:0;transform:translateX(60px)}to{opacity:1;transform:none}}@keyframes gdScale{from{opacity:0;transform:scale(.88)}to{opacity:1;transform:none}}@keyframes gdUp{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:none}}@keyframes gdAn{from{opacity:0}to{opacity:1}}@keyframes gdFly{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}.tr-fade{animation:gdFade .4s ease both}.tr-slide{animation:gdSlide .45s ease both}.tr-scale{animation:gdScale .4s ease both}.tr-up{animation:gdUp .45s ease both}.tr-none{opacity:1}.an-appear{animation:gdAn .5s ease .1s both}.an-fly-in{animation:gdFly .55s ease .1s both}.an-fly-left{animation:gdFly .5s ease .1s both}.an-zoom{animation:gdScale .5s ease .1s both}.an-none{opacity:1}.an-delay{animation-delay:.25s!important}`}</style>
         <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", padding: showPresenterNotes ? "12px 12px 0" : 0 }}>
           <div key={presentIndex} className={tr === "slide" ? "tr-slide" : tr === "scale" ? "tr-scale" : tr === "up" ? "tr-up" : tr === "none" ? "tr-none" : "tr-fade"}
-            style={{ width: "min(1100px, 94vw)", aspectRatio: "16/9", background: theme.slideBg, color: theme.slideText, padding: "2rem 3rem", display: "flex", flexDirection: "column", justifyContent: "center", borderRadius: 2, boxShadow: "0 8px 40px rgba(0,0,0,0.5)" }}>
-            <div className={anim === "fly-in" ? "an-fly-in" : anim === "fly-left" ? "an-fly-left" : anim === "zoom" ? "an-zoom" : anim === "none" ? "an-none" : "an-appear"}
-              style={{ fontSize: "clamp(1.6rem, 4vw, 2.8rem)", fontWeight: 600, marginBottom: 16 }}>{pSlide.title}</div>
-            <div className={(anim === "fly-in" ? "an-fly-in" : anim === "none" ? "an-none" : "an-appear") + " an-delay"}
-              style={{ fontSize: "clamp(1rem, 2vw, 1.25rem)", lineHeight: 1.55, color: theme.slideMuted, whiteSpace: "pre-wrap" }}>
+            style={{ width: "min(1100px, 94vw)", aspectRatio: "16/9", background: theme.slideBg, color: theme.slideText, padding: "2rem 3rem", display: "flex", flexDirection: "column", justifyContent: "center", borderRadius: 14, boxShadow: "0 24px 60px rgba(0,0,0,.55)" }}>
+            <div className={anim === "fly-in" ? "an-fly-in" : anim === "fly-left" ? "an-fly-left" : anim === "zoom" ? "an-zoom" : anim === "none" ? "an-none" : "an-appear"} style={{ fontSize: "clamp(1.6rem, 4vw, 2.8rem)", fontWeight: 600, marginBottom: 16 }}>{pSlide.title}</div>
+            <div className={(anim === "fly-in" ? "an-fly-in" : anim === "none" ? "an-none" : "an-appear") + " an-delay"} style={{ fontSize: "clamp(1rem, 2vw, 1.25rem)", lineHeight: 1.55, color: theme.slideMuted, whiteSpace: "pre-wrap" }}>
               {pSlide.body}
               {pSlide.image && <img src={pSlide.image} alt="" style={{ maxWidth: "60%", maxHeight: "35%", objectFit: "contain", marginTop: 14, display: "block" }} />}
             </div>
           </div>
         </div>
         {showPresenterNotes && (
-          <div onClick={(e) => e.stopPropagation()} style={{ maxHeight: "22vh", overflow: "auto", margin: "10px 16px 48px", padding: "12px 16px", background: "rgba(30,30,30,0.95)", border: "1px solid #444", borderRadius: 8, color: "#ddd", fontSize: 14, lineHeight: 1.5 }}>
-            <div style={{ fontSize: 11, fontWeight: 700, color: "#888", marginBottom: 6 }}>{t(locale, "presenterNotes")}</div>
+          <div onClick={(e) => e.stopPropagation()} className="glass-strong" style={{ maxHeight: "22vh", overflow: "auto", margin: "10px 16px 48px", padding: "12px 16px", borderRadius: 12, color: "#ddd", fontSize: 14 }}>
+            <div style={{ fontSize: 11, fontWeight: 700, color: "#9aa6bf", marginBottom: 6 }}>{t(locale, "presenterNotes")}</div>
             {pSlide.notes?.trim() || t(locale, "noNotes")}
           </div>
         )}
-        <div style={{ position: "fixed", top: 12, right: 12, display: "flex", gap: 8, opacity: showControls ? 1 : 0, transition: "opacity 0.25s", zIndex: 60 }} onClick={(e) => e.stopPropagation()}>
-          <button onClick={() => setShowPresenterNotes((v) => !v)} style={{ padding: "6px 12px", background: "#333", color: "#eee", border: "1px solid #555", borderRadius: 4, cursor: "pointer", fontSize: 12 }}>{t(locale, "notes")} (N)</button>
-          <button onClick={exitPresent} style={{ padding: "6px 12px", background: "#333", color: "#eee", border: "1px solid #555", borderRadius: 4, cursor: "pointer", fontSize: 12 }}>{t(locale, "endShow")}</button>
+        <div style={{ position: "fixed", top: 14, right: 14, display: "flex", gap: 8, opacity: showControls ? 1 : 0, transition: "opacity .25s", zIndex: 60 }} onClick={(e) => e.stopPropagation()}>
+          <button onClick={() => setShowPresenterNotes((v) => !v)} className="gd-ghost-btn">{t(locale, "notes")} (N)</button>
+          <button onClick={exitPresent} className="gd-ghost-btn">{t(locale, "endShow")}</button>
         </div>
-        <div style={{ position: "fixed", bottom: 14, left: "50%", transform: "translateX(-50%)", display: "flex", alignItems: "center", gap: 10, background: "rgba(20,20,20,0.9)", padding: "6px 14px", borderRadius: 8, border: "1px solid #444", color: "#ccc", fontSize: 12, opacity: showControls ? 1 : 0, transition: "opacity 0.25s", zIndex: 60 }} onClick={(e) => e.stopPropagation()}>
+        <div className="glass-strong" style={{ position: "fixed", bottom: 16, left: "50%", transform: "translateX(-50%)", display: "flex", alignItems: "center", gap: 10, padding: "8px 16px", borderRadius: 999, color: "#ccc", fontSize: 12, opacity: showControls ? 1 : 0, transition: "opacity .25s", zIndex: 60 }} onClick={(e) => e.stopPropagation()}>
           <button onClick={() => presentIndex > 0 && setPresentIndex(presentIndex - 1)} style={{ background: "transparent", border: "none", color: "#eee", cursor: "pointer", fontSize: 16 }}>‹</button>
           <span>{presentIndex + 1} / {pres.slides.length}</span>
           <button onClick={() => presentIndex < pres.slides.length - 1 && setPresentIndex(presentIndex + 1)} style={{ background: "transparent", border: "none", color: "#eee", cursor: "pointer", fontSize: 16 }}>›</button>
@@ -331,48 +297,48 @@ function AppContent() {
 
   if (view === "dashboard") {
     return (
-      <div style={{ position: "fixed", inset: 0, display: "flex", flexDirection: "column", background: "#1e1e1e" }}>
-        <header style={{ height: 48, display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 16px", background: "#2d2d2d", borderBottom: "1px solid #3f3f3f" }}>
-          <div style={{ fontWeight: 600, fontSize: 15, display: "flex", alignItems: "center", gap: 8 }}>
+      <div className="gd-shell">
+        <header className="gd-topbar glass-strong" style={{ justifyContent: "space-between" }}>
+          <div style={{ fontWeight: 700, fontSize: 15, display: "flex", alignItems: "center", gap: 10 }}>
             <svg width="22" height="22" viewBox="0 0 36 36" fill="none">
-              <rect x="2" y="2" width="14" height="14" rx="3" fill="#0078d4" />
-              <rect x="20" y="2" width="14" height="14" rx="3" fill="#1a86d9" />
-              <rect x="2" y="20" width="14" height="14" rx="3" fill="#4aa3e5" />
-              <rect x="20" y="20" width="14" height="14" rx="3" fill="#7ec1f0" />
+              <rect x="2" y="2" width="14" height="14" rx="3" fill="#3b82f6" />
+              <rect x="20" y="2" width="14" height="14" rx="3" fill="#60a5fa" />
+              <rect x="2" y="20" width="14" height="14" rx="3" fill="#818cf8" />
+              <rect x="20" y="20" width="14" height="14" rx="3" fill="#a5b4fc" />
             </svg>
             GlassDeck
           </div>
           <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
             <LanguageSwitcher locale={locale} onChange={(l) => { setLocale(l); saveLocale(l); }} />
-            <span style={{ fontSize: 11, color: cloudOn ? "#6ee7b7" : "#888" }}>{cloudOn ? t(locale, "cloud") : t(locale, "local")}</span>
-            <button onClick={() => fileInputRef.current?.click()} style={{ padding: "6px 10px", background: "transparent", color: "#ccc", border: "1px solid #555", borderRadius: 4, cursor: "pointer", fontSize: 12 }}>{t(locale, "importGd")}</button>
-            <button onClick={handleNew} style={{ padding: "6px 14px", background: "#0078d4", color: "#fff", border: "none", borderRadius: 4, cursor: "pointer", fontSize: 13, fontWeight: 500 }}>{t(locale, "new")}</button>
-            <div onClick={() => signOut({ callbackUrl: "/login" })} title={t(locale, "signOut")} style={{ width: 30, height: 30, borderRadius: "50%", background: "#0078d4", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 600, fontSize: 12, cursor: "pointer" }}>
+            <span className={`gd-chip${cloudOn ? " on" : ""}`}>{cloudOn ? t(locale, "cloud") : t(locale, "local")}</span>
+            <button onClick={() => fileInputRef.current?.click()} className="gd-ghost-btn">{t(locale, "importGd")}</button>
+            <button onClick={handleNew} className="gd-present-btn">{t(locale, "new")}</button>
+            <div onClick={() => signOut({ callbackUrl: "/login" })} title={t(locale, "signOut")} style={{ width: 32, height: 32, borderRadius: "50%", background: "linear-gradient(135deg,#3b82f6,#6366f1)", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 600, fontSize: 12, cursor: "pointer", boxShadow: "0 6px 16px rgba(59,130,246,.35)" }}>
               {(session?.user?.name || "U")[0].toUpperCase()}
             </div>
           </div>
         </header>
-        <main style={{ flex: 1, overflow: "auto", padding: 24 }}>
-          <div style={{ maxWidth: 1000, margin: "0 auto" }}>
-            <h1 style={{ fontSize: 22, fontWeight: 600, marginBottom: 6 }}>{t(locale, "presentations")}</h1>
-            <p style={{ color: "#888", marginBottom: 20, fontSize: 14 }}>{t(locale, "subtitle")}</p>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))", gap: 14 }}>
-              <button onClick={handleNew} style={{ aspectRatio: "16/10", borderRadius: 6, border: "1px dashed #555", background: "transparent", cursor: "pointer", color: "#888", fontSize: 13, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 8 }}>
-                <span style={{ fontSize: 28, color: "#0078d4" }}>+</span>
+        <main style={{ flex: 1, overflow: "auto", padding: "8px 4px" }}>
+          <div style={{ maxWidth: 1040, margin: "0 auto" }}>
+            <h1 style={{ fontSize: 24, fontWeight: 700, marginBottom: 6, letterSpacing: -0.3 }}>{t(locale, "presentations")}</h1>
+            <p style={{ color: "var(--text-muted)", marginBottom: 22, fontSize: 14 }}>{t(locale, "subtitle")}</p>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(210px, 1fr))", gap: 16 }}>
+              <button onClick={handleNew} className="glass" style={{ aspectRatio: "16/10", borderRadius: 14, cursor: "pointer", color: "var(--text-muted)", fontSize: 13, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 8 }}>
+                <span style={{ fontSize: 30, color: "#60a5fa" }}>+</span>
                 {t(locale, "newPresentation")}
               </button>
               {presentations.map((p) => (
-                <div key={p.id} onClick={() => router.push(`/app?id=${p.id}`)} style={{ aspectRatio: "16/10", borderRadius: 6, cursor: "pointer", border: "1px solid #3f3f3f", background: "#2d2d2d", display: "flex", flexDirection: "column", overflow: "hidden" }}>
-                  <div style={{ flex: 1, background: "#252525", display: "flex", alignItems: "center", justifyContent: "center", padding: 12, position: "relative" }}>
+                <div key={p.id} onClick={() => router.push(`/app?id=${p.id}`)} className="glass" style={{ aspectRatio: "16/10", borderRadius: 14, cursor: "pointer", display: "flex", flexDirection: "column", overflow: "hidden" }}>
+                  <div style={{ flex: 1, background: "rgba(255,255,255,0.03)", display: "flex", alignItems: "center", justifyContent: "center", padding: 12, position: "relative" }}>
                     <div style={{ textAlign: "center" }}>
                       <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 4 }}>{p.slides[0]?.title || t(locale, "empty")}</div>
-                      <div style={{ fontSize: 11, color: "#777" }}>{p.slides.length} {t(locale, "slides")}</div>
+                      <div style={{ fontSize: 11, color: "var(--text-muted)" }}>{p.slides.length} {t(locale, "slides")}</div>
                     </div>
-                    <button onClick={(e) => { e.stopPropagation(); if (confirm(t(locale, "deleteConfirm"))) { deletePresentation(p.id); refreshList(); } }} style={{ position: "absolute", top: 6, right: 6, width: 24, height: 24, borderRadius: 4, border: "none", background: "#333", color: "#e66", cursor: "pointer", fontSize: 14 }}>×</button>
+                    <button onClick={(e) => { e.stopPropagation(); if (confirm(t(locale, "deleteConfirm"))) { deletePresentation(p.id); refreshList(); } }} style={{ position: "absolute", top: 8, right: 8, width: 26, height: 26, borderRadius: 8, border: "1px solid rgba(255,255,255,0.12)", background: "rgba(0,0,0,0.35)", color: "#fca5a5", cursor: "pointer", fontSize: 14 }}>×</button>
                   </div>
-                  <div style={{ padding: "8px 12px" }}>
+                  <div style={{ padding: "10px 12px" }}>
                     <div style={{ fontWeight: 600, fontSize: 13 }}>{p.title || t(locale, "untitled")}</div>
-                    <div style={{ fontSize: 11, color: "#777", marginTop: 2 }}>{new Date(p.updatedAt).toLocaleDateString()}</div>
+                    <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 3 }}>{new Date(p.updatedAt).toLocaleDateString()}</div>
                   </div>
                 </div>
               ))}
@@ -387,46 +353,38 @@ function AppContent() {
 
   if (!pres) return null;
   const slide = pres.slides[currentIndex];
-
   const RBtn = ({ label, onClick }: { label: string; onClick?: () => void }) => (
-    <button onClick={onClick} style={{ padding: "5px 10px", borderRadius: 3, border: "none", background: "transparent", color: "#ddd", cursor: "pointer", fontSize: 12, whiteSpace: "nowrap" }}
-      onMouseEnter={(e) => { e.currentTarget.style.background = "#3c3c3c"; }}
-      onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
-    >{label}</button>
+    <button onClick={onClick} className="gd-tool">{label}</button>
   );
 
   return (
-    <div style={{ position: "fixed", inset: 0, display: "flex", flexDirection: "column", background: "#1e1e1e" }}>
-      <div style={{ height: 36, display: "flex", alignItems: "center", padding: "0 10px", gap: 8, background: "#2d2d2d", borderBottom: "1px solid #3f3f3f", flexShrink: 0 }}>
-        <button onClick={() => { saveCurrent(); router.push("/app"); }} style={{ background: "none", border: "none", color: "#aaa", cursor: "pointer", fontSize: 16 }}>←</button>
-        <input value={pres.title} onChange={(e) => save({ ...pres, title: e.target.value })} style={{ background: "transparent", border: "none", color: "#eee", fontSize: 13, fontWeight: 600, outline: "none", minWidth: 80, maxWidth: 220 }} />
+    <div className="gd-shell">
+      <div className="gd-topbar glass-strong">
+        <button onClick={() => { saveCurrent(); router.push("/app"); }} className="gd-ghost-btn" style={{ padding: "6px 10px" }}>←</button>
+        <input value={pres.title} onChange={(e) => save({ ...pres, title: e.target.value })} style={{ background: "transparent", border: "none", color: "#f4f6fb", fontSize: 14, fontWeight: 600, outline: "none", minWidth: 80, maxWidth: 240 }} />
         <div style={{ flex: 1 }} />
         <LanguageSwitcher locale={locale} onChange={(l) => { setLocale(l); saveLocale(l); }} />
-        <span style={{ fontSize: 11, color: cloudOn ? "#6ee7b7" : "#888" }}>{cloudOn ? t(locale, "cloud") : t(locale, "local")}</span>
-        <button onClick={() => startPresent(true)} style={{ padding: "4px 10px", background: "transparent", color: "#ccc", border: "1px solid #555", borderRadius: 3, cursor: "pointer", fontSize: 12 }}>{t(locale, "fromStart")}</button>
-        <button onClick={() => startPresent(false)} style={{ padding: "4px 12px", background: "#0078d4", color: "#fff", border: "none", borderRadius: 3, cursor: "pointer", fontSize: 12, fontWeight: 500 }}>▶ {t(locale, "present")}</button>
-        <div onClick={() => signOut({ callbackUrl: "/login" })} style={{ width: 26, height: 26, borderRadius: "50%", background: "#0078d4", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 600, fontSize: 11, cursor: "pointer" }}>
+        <span className={`gd-chip${cloudOn ? " on" : ""}`}>{cloudOn ? t(locale, "cloud") : t(locale, "local")}</span>
+        <button onClick={() => startPresent(true)} className="gd-ghost-btn">{t(locale, "fromStart")}</button>
+        <button onClick={() => startPresent(false)} className="gd-present-btn">▶ {t(locale, "present")}</button>
+        <div onClick={() => signOut({ callbackUrl: "/login" })} style={{ width: 30, height: 30, borderRadius: "50%", background: "linear-gradient(135deg,#3b82f6,#6366f1)", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 600, fontSize: 11, cursor: "pointer" }}>
           {(session?.user?.name || "U")[0].toUpperCase()}
         </div>
       </div>
 
-      <div style={{ display: "flex", background: "#252526", borderBottom: "1px solid #3f3f3f", overflowX: "auto", flexShrink: 0 }}>
+      <div className="gd-tabs glass">
         {(["home", "insert", "design", "transitions", "animations", "view"] as RibbonTab[]).map((tab) => {
           const labels: Record<string, string> = {
             home: t(locale, "home"), insert: t(locale, "insert"), design: t(locale, "design"),
             transitions: t(locale, "transitions"), animations: t(locale, "animations"), view: t(locale, "view"),
           };
           return (
-            <button key={tab} onClick={() => setRibbonTab(tab)} style={{
-              padding: "7px 12px", border: "none", background: "transparent", flexShrink: 0, cursor: "pointer", fontSize: 12.5,
-              color: ribbonTab === tab ? "#fff" : "#999", fontWeight: ribbonTab === tab ? 600 : 400,
-              borderBottom: ribbonTab === tab ? "2px solid #0078d4" : "2px solid transparent",
-            }}>{labels[tab]}</button>
+            <button key={tab} onClick={() => setRibbonTab(tab)} className={`gd-tab${ribbonTab === tab ? " active" : ""}`}>{labels[tab]}</button>
           );
         })}
       </div>
 
-      <div style={{ display: "flex", alignItems: "center", gap: 2, padding: "5px 10px", background: "#2d2d2d", borderBottom: "1px solid #3f3f3f", minHeight: 42, overflowX: "auto", flexShrink: 0 }}>
+      <div className="gd-toolbar glass">
         {ribbonTab === "home" && (<>
           <RBtn label={t(locale, "newSlide")} onClick={addSlide} />
           <RBtn label={t(locale, "delete")} onClick={() => {
@@ -441,7 +399,7 @@ function AppContent() {
         {ribbonTab === "insert" && <RBtn label={t(locale, "image")} onClick={() => imageInputRef.current?.click()} />}
         {ribbonTab === "design" && THEMES.map((th) => (
           <button key={th.id} onClick={() => { setThemeId(th.id); save({ ...pres, themeId: th.id }); }} title={th.name}
-            style={{ width: 48, height: 30, borderRadius: 3, marginRight: 4, cursor: "pointer", flexShrink: 0, border: themeId === th.id ? "2px solid #0078d4" : "1px solid #555", background: th.slideBg }} />
+            style={{ width: 48, height: 30, borderRadius: 8, marginRight: 4, cursor: "pointer", flexShrink: 0, border: themeId === th.id ? "2px solid #3b82f6" : "1px solid rgba(255,255,255,0.12)", background: th.slideBg }} />
         ))}
         {ribbonTab === "transitions" && TRANSITIONS.map((trItem) => (
           <RBtn key={trItem.id} label={trItem.name} onClick={() => {
@@ -469,26 +427,19 @@ function AppContent() {
         </>)}
       </div>
 
-      <div style={{ flex: 1, display: "flex", overflow: "hidden", minHeight: 0 }}>
-        <aside style={{ width: 120, flexShrink: 0, display: "flex", flexDirection: "column", padding: 6, gap: 5, overflowY: "auto", background: "#252526", borderRight: "1px solid #3f3f3f" }}>
+      <div className="gd-main">
+        <aside className="gd-sidebar glass">
           {pres.slides.map((s, i) => (
-            <div key={s.id} onClick={() => loadSlide(i)} style={{
-              aspectRatio: "16/10", borderRadius: 3, cursor: "pointer", padding: 5,
-              border: i === currentIndex ? "2px solid #0078d4" : "2px solid transparent", background: theme.slideBg,
-            }}>
+            <div key={s.id} onClick={() => loadSlide(i)} className={`gd-thumb${i === currentIndex ? " active" : ""}`} style={{ background: theme.slideBg }}>
               <div style={{ fontSize: 10, fontWeight: 600, color: theme.slideText, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{i + 1}. {s.title || "Untitled"}</div>
             </div>
           ))}
-          <button onClick={addSlide} style={{ padding: 6, borderRadius: 3, border: "1px dashed #555", background: "transparent", color: "#888", fontSize: 11, cursor: "pointer" }}>+ {t(locale, "newSlide")}</button>
+          <button onClick={addSlide} className="gd-ghost-btn" style={{ width: "100%" }}>+ {t(locale, "newSlide")}</button>
         </aside>
 
-        <div style={{ flex: 1, display: "flex", flexDirection: "column", minWidth: 0 }}>
-          <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", padding: 12, overflow: "auto", background: "#1e1e1e" }}>
-            <div style={{
-              width: "min(880px, 100%)", aspectRatio: "16/9", borderRadius: 2,
-              display: "flex", flexDirection: "column", padding: "clamp(1.2rem, 3vw, 2.5rem)",
-              background: theme.slideBg, boxShadow: "0 4px 24px rgba(0,0,0,0.45)",
-            }}>
+        <div className="gd-canvas-wrap glass">
+          <div className="gd-canvas">
+            <div className="gd-slide" style={{ background: theme.slideBg, color: theme.slideText }}>
               <div ref={titleRef} contentEditable suppressContentEditableWarning
                 onFocus={() => { typingRef.current = true; }}
                 onBlur={() => { typingRef.current = false; saveCurrent(); }}
@@ -503,22 +454,20 @@ function AppContent() {
             </div>
           </div>
           {notesVisible && (
-            <div style={{ borderTop: "1px solid #3f3f3f", padding: "6px 14px", background: "#252526", flexShrink: 0 }}>
-              <div style={{ fontSize: 10, fontWeight: 600, color: "#777", marginBottom: 2 }}>{t(locale, "notes").toUpperCase()}</div>
+            <div className="gd-notes">
+              <div style={{ fontSize: 10, fontWeight: 700, color: "var(--text-muted)", marginBottom: 2, letterSpacing: 0.6 }}>{t(locale, "notes").toUpperCase()}</div>
               <textarea value={slide.notes || ""} onChange={(e) => {
                 const slides = [...pres.slides];
                 slides[currentIndex] = { ...slides[currentIndex], notes: e.target.value };
                 setPres({ ...pres, slides });
                 upsertPresentation({ ...pres, slides });
-              }} placeholder="…" style={{ width: "100%", background: "transparent", border: "none", color: "#bbb", fontSize: 13, resize: "none", minHeight: 36, outline: "none" }} />
+              }} placeholder="…" style={{ width: "100%", background: "transparent", border: "none", color: "#c9d2e6", fontSize: 13, resize: "none", minHeight: 36, outline: "none" }} />
             </div>
           )}
         </div>
       </div>
 
-      <div style={{ height: 24, display: "flex", alignItems: "center", padding: "0 12px", fontSize: 11, background: "#0078d4", color: "rgba(255,255,255,0.85)", flexShrink: 0 }}>
-        {currentIndex + 1}/{pres.slides.length}
-      </div>
+      <div className="gd-status">{currentIndex + 1}/{pres.slides.length}</div>
 
       <input ref={imageInputRef} type="file" accept="image/*" style={{ display: "none" }} onChange={(e) => {
         const file = e.target.files?.[0];
@@ -542,7 +491,7 @@ function AppContent() {
 
 export default function AppPage() {
   return (
-    <Suspense fallback={<div style={{ display: "flex", height: "100vh", alignItems: "center", justifyContent: "center", background: "#1e1e1e" }}><p style={{ color: "#888" }}>Loading…</p></div>}>
+    <Suspense fallback={<div style={{ display: "flex", height: "100vh", alignItems: "center", justifyContent: "center" }}><p style={{ color: "var(--text-muted)" }}>Loading…</p></div>}>
       <AppContent />
     </Suspense>
   );
