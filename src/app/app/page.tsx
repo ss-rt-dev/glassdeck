@@ -7,28 +7,28 @@ import { v4 as uuid } from "uuid";
 import { Slide, Presentation } from "@/lib/types";
 import {
   loadPresentations, createPresentation, getPresentation, upsertPresentation,
-  deletePresentation, duplicatePresentation,
+  deletePresentation,
 } from "@/lib/storage";
-import { downloadGlassDeckFile, savePresentationToOneDrive, parseGlassDeckImport } from "@/lib/gd-client";
+import { downloadGlassDeckFile, parseGlassDeckImport } from "@/lib/gd-client";
 
 type RibbonTab = "home" | "insert" | "design" | "transitions" | "animations" | "view";
 
 const THEMES = [
-  { id: "white", name: "Weiß", slideBg: "#ffffff", slideText: "#1a1a1a", slideMuted: "#555555" },
-  { id: "dark", name: "Dunkel", slideBg: "#1a1a2e", slideText: "#f0f0f0", slideMuted: "#a0a0b0" },
-  { id: "blue", name: "Blau", slideBg: "#0c1929", slideText: "#e8f0fe", slideMuted: "#8ab4f8" },
-  { id: "green", name: "Grün", slideBg: "#0d1f17", slideText: "#e6f4ea", slideMuted: "#81c995" },
+  { id: "white", name: "White", slideBg: "#ffffff", slideText: "#1a1a1a", slideMuted: "#555555" },
+  { id: "dark", name: "Dark", slideBg: "#1a1a2e", slideText: "#f0f0f0", slideMuted: "#a0a0b0" },
+  { id: "blue", name: "Blue", slideBg: "#0c1929", slideText: "#e8f0fe", slideMuted: "#8ab4f8" },
+  { id: "green", name: "Green", slideBg: "#0d1f17", slideText: "#e6f4ea", slideMuted: "#81c995" },
 ];
 
 const TRANSITIONS = [
-  { id: "none", name: "Keine" }, { id: "fade", name: "Überblenden" },
-  { id: "slide", name: "Schieben" }, { id: "scale", name: "Zoom" },
-  { id: "up", name: "Von unten" },
+  { id: "none", name: "None" }, { id: "fade", name: "Fade" },
+  { id: "slide", name: "Push" }, { id: "scale", name: "Zoom" },
+  { id: "up", name: "From bottom" },
 ];
 
 const ANIMATIONS = [
-  { id: "none", name: "Keine" }, { id: "appear", name: "Erscheinen" },
-  { id: "fly-in", name: "Einfliegen" }, { id: "fly-left", name: "Von links" },
+  { id: "none", name: "None" }, { id: "appear", name: "Appear" },
+  { id: "fly-in", name: "Fly in" }, { id: "fly-left", name: "From left" },
   { id: "zoom", name: "Zoom" },
 ];
 
@@ -44,6 +44,8 @@ function AppContent() {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [presentMode, setPresentMode] = useState(false);
   const [presentIndex, setPresentIndex] = useState(0);
+  const [showPresenterNotes, setShowPresenterNotes] = useState(false);
+  const [showControls, setShowControls] = useState(true);
   const [toastMsg, setToastMsg] = useState("");
   const [ribbonTab, setRibbonTab] = useState<RibbonTab>("home");
   const [notesVisible, setNotesVisible] = useState(true);
@@ -57,6 +59,7 @@ function AppContent() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const loadedIndexRef = useRef<number>(-1);
   const typingRef = useRef(false);
+  const controlsTimer = useRef<number | null>(null);
 
   const theme = THEMES.find((t) => t.id === themeId) || THEMES[0];
 
@@ -146,7 +149,7 @@ function AppContent() {
   }, [currentIndex, pres, view, presentMode]);
 
   function handleNew() {
-    const p = createPresentation("Unbenannte Präsentation");
+    const p = createPresentation("Untitled presentation");
     refreshList();
     router.push(`/app?id=${p.id}`);
   }
@@ -155,7 +158,7 @@ function AppContent() {
     if (!pres) return;
     const updated = saveCurrent() || pres;
     const newSlide: Slide = {
-      id: uuid(), title: "Neue Folie", body: "Text hier eingeben", notes: "",
+      id: uuid(), title: "New slide", body: "Click to add text", notes: "",
       layout: "content", image: null, shapes: [],
       transition: globalTransition, animation: globalAnimation, chart: null,
     };
@@ -164,38 +167,42 @@ function AppContent() {
     loadedIndexRef.current = -1;
     save({ ...updated, slides });
     setCurrentIndex(currentIndex + 1);
-    toast("Folie hinzugefügt");
+    toast("Slide added");
   }
 
-  function startPresent(fromBeginning = false) {
+  async function startPresent(fromBeginning = false) {
     if (!pres) return;
     saveCurrent();
     setPresentIndex(fromBeginning ? 0 : currentIndex);
+    setShowPresenterNotes(false);
+    setShowControls(true);
     setPresentMode(true);
+    try {
+      await document.documentElement.requestFullscreen?.();
+    } catch {
+      /* optional */
+    }
   }
 
   function exitPresent() {
     setPresentMode(false);
     loadedIndexRef.current = -1;
+    if (document.fullscreenElement) {
+      document.exitFullscreen?.().catch(() => {});
+    }
+  }
+
+  function bumpControls() {
+    setShowControls(true);
+    if (controlsTimer.current) window.clearTimeout(controlsTimer.current);
+    controlsTimer.current = window.setTimeout(() => setShowControls(false), 2500);
   }
 
   function downloadGd(ext: "gd" | "gdf") {
     if (!pres) return;
     saveCurrent();
     downloadGlassDeckFile({ ...pres, themeId }, themeId, ext);
-    toast(`Als .${ext} heruntergeladen`);
-  }
-
-  async function saveOneDrive() {
-    if (!pres) return;
-    saveCurrent();
-    toast("Speichere in OneDrive…");
-    try {
-      const data = await savePresentationToOneDrive({ ...pres, themeId }, themeId);
-      toast(data.message || "In OneDrive gespeichert");
-    } catch (e: any) {
-      toast(e.message || "OneDrive fehlgeschlagen – Microsoft-Login nötig");
-    }
+    toast(`Downloaded as .${ext}`);
   }
 
   function handleImport(e: React.ChangeEvent<HTMLInputElement>) {
@@ -206,15 +213,15 @@ function AppContent() {
       try {
         const src = parseGlassDeckImport(ev.target?.result as string);
         const imported: Presentation = {
-          id: uuid(), title: src.title || "Importiert", slides: src.slides,
+          id: uuid(), title: src.title || "Imported", slides: src.slides,
           updatedAt: new Date().toISOString(), themeId: src.themeId,
         };
         upsertPresentation(imported);
         refreshList();
         router.push(`/app?id=${imported.id}`);
-        toast("Importiert");
+        toast("Imported");
       } catch {
-        toast("Import fehlgeschlagen");
+        toast("Import failed");
       }
     };
     reader.readAsText(file);
@@ -224,14 +231,28 @@ function AppContent() {
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if (!presentMode || !pres) return;
+      bumpControls();
       if (e.key === "Escape") exitPresent();
-      if (e.key === "ArrowRight" || e.key === " ") {
+      if (e.key === "n" || e.key === "N") setShowPresenterNotes((v) => !v);
+      if (e.key === "ArrowRight" || e.key === " " || e.key === "PageDown") {
         e.preventDefault();
         if (presentIndex < pres.slides.length - 1) setPresentIndex(presentIndex + 1);
       }
-      if (e.key === "ArrowLeft") {
+      if (e.key === "ArrowLeft" || e.key === "PageUp") {
         e.preventDefault();
         if (presentIndex > 0) setPresentIndex(presentIndex - 1);
+      }
+      if (e.key === "Home") {
+        e.preventDefault();
+        setPresentIndex(0);
+      }
+      if (e.key === "End") {
+        e.preventDefault();
+        setPresentIndex(pres.slides.length - 1);
+      }
+      if (e.key === "f" || e.key === "F") {
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+        else document.exitFullscreen?.();
       }
     }
     window.addEventListener("keydown", onKey);
@@ -241,7 +262,7 @@ function AppContent() {
   if (status === "loading") {
     return (
       <div style={{ display: "flex", height: "100vh", alignItems: "center", justifyContent: "center", background: "#1e1e1e" }}>
-        <p style={{ color: "#888" }}>Laden…</p>
+        <p style={{ color: "#888" }}>Loading…</p>
       </div>
     );
   }
@@ -251,8 +272,14 @@ function AppContent() {
     const tr = pSlide.transition || globalTransition || "fade";
     const anim = pSlide.animation || globalAnimation || "appear";
     return (
-      <div style={{ position: "fixed", inset: 0, background: "#000", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 50, cursor: "pointer" }}
-        onClick={() => presentIndex < pres.slides.length - 1 && setPresentIndex(presentIndex + 1)}>
+      <div
+        style={{ position: "fixed", inset: 0, background: "#000", display: "flex", flexDirection: "column", zIndex: 50, cursor: showControls ? "default" : "none" }}
+        onMouseMove={bumpControls}
+        onClick={() => {
+          bumpControls();
+          if (presentIndex < pres.slides.length - 1) setPresentIndex(presentIndex + 1);
+        }}
+      >
         <style>{`
           @keyframes gdFade { from { opacity: 0; } to { opacity: 1; } }
           @keyframes gdSlide { from { opacity: 0; transform: translateX(60px); } to { opacity: 1; transform: none; } }
@@ -272,23 +299,128 @@ function AppContent() {
           .an-none { opacity: 1; }
           .an-delay { animation-delay: 0.25s !important; }
         `}</style>
-        <div key={presentIndex} className={tr === "slide" ? "tr-slide" : tr === "scale" ? "tr-scale" : tr === "up" ? "tr-up" : tr === "none" ? "tr-none" : "tr-fade"}
-          style={{ width: "min(1100px, 94vw)", aspectRatio: "16/9", background: theme.slideBg, color: theme.slideText, padding: "2rem 3rem", display: "flex", flexDirection: "column", justifyContent: "center", borderRadius: 2 }}>
-          <div className={anim === "fly-in" ? "an-fly-in" : anim === "fly-left" ? "an-fly-left" : anim === "zoom" ? "an-zoom" : anim === "none" ? "an-none" : "an-appear"}
-            style={{ fontSize: "clamp(1.6rem, 4vw, 2.8rem)", fontWeight: 600, marginBottom: 16 }}>{pSlide.title}</div>
-          <div className={(anim === "fly-in" ? "an-fly-in" : anim === "none" ? "an-none" : "an-appear") + " an-delay"}
-            style={{ fontSize: "clamp(1rem, 2vw, 1.25rem)", lineHeight: 1.55, color: theme.slideMuted, whiteSpace: "pre-wrap" }}>
-            {pSlide.body}
-            {pSlide.image && <img src={pSlide.image} alt="" style={{ maxWidth: "60%", maxHeight: "35%", objectFit: "contain", marginTop: 14, display: "block" }} />}
+
+        <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", padding: showPresenterNotes ? "12px 12px 0" : 0 }}>
+          <div
+            key={presentIndex}
+            className={tr === "slide" ? "tr-slide" : tr === "scale" ? "tr-scale" : tr === "up" ? "tr-up" : tr === "none" ? "tr-none" : "tr-fade"}
+            style={{
+              width: "min(1100px, 94vw)",
+              aspectRatio: "16/9",
+              background: theme.slideBg,
+              color: theme.slideText,
+              padding: "2rem 3rem",
+              display: "flex",
+              flexDirection: "column",
+              justifyContent: "center",
+              borderRadius: 2,
+              boxShadow: "0 8px 40px rgba(0,0,0,0.5)",
+            }}
+          >
+            <div
+              className={anim === "fly-in" ? "an-fly-in" : anim === "fly-left" ? "an-fly-left" : anim === "zoom" ? "an-zoom" : anim === "none" ? "an-none" : "an-appear"}
+              style={{ fontSize: "clamp(1.6rem, 4vw, 2.8rem)", fontWeight: 600, marginBottom: 16 }}
+            >
+              {pSlide.title}
+            </div>
+            <div
+              className={(anim === "fly-in" ? "an-fly-in" : anim === "none" ? "an-none" : "an-appear") + " an-delay"}
+              style={{ fontSize: "clamp(1rem, 2vw, 1.25rem)", lineHeight: 1.55, color: theme.slideMuted, whiteSpace: "pre-wrap" }}
+            >
+              {pSlide.body}
+              {pSlide.image && (
+                <img src={pSlide.image} alt="" style={{ maxWidth: "60%", maxHeight: "35%", objectFit: "contain", marginTop: 14, display: "block" }} />
+              )}
+            </div>
           </div>
         </div>
-        <button onClick={(e) => { e.stopPropagation(); exitPresent(); }}
-          style={{ position: "fixed", top: 14, right: 14, padding: "6px 14px", background: "#333", color: "#eee", border: "1px solid #555", borderRadius: 4, cursor: "pointer", fontSize: 13 }}>
-          Beenden (Esc)
-        </button>
-        <div style={{ position: "fixed", bottom: 16, left: "50%", transform: "translateX(-50%)", background: "#222", padding: "6px 14px", borderRadius: 4, color: "#aaa", fontSize: 12, border: "1px solid #444" }}
-          onClick={(e) => e.stopPropagation()}>
-          {presentIndex + 1} / {pres.slides.length}
+
+        {showPresenterNotes && (
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              maxHeight: "22vh",
+              overflow: "auto",
+              margin: "10px 16px 48px",
+              padding: "12px 16px",
+              background: "rgba(30,30,30,0.95)",
+              border: "1px solid #444",
+              borderRadius: 8,
+              color: "#ddd",
+              fontSize: 14,
+              lineHeight: 1.5,
+            }}
+          >
+            <div style={{ fontSize: 11, fontWeight: 700, color: "#888", marginBottom: 6, letterSpacing: 0.5 }}>PRESENTER NOTES</div>
+            {pSlide.notes?.trim() || "No notes on this slide."}
+          </div>
+        )}
+
+        <div
+          style={{
+            position: "fixed",
+            top: 12,
+            right: 12,
+            display: "flex",
+            gap: 8,
+            opacity: showControls ? 1 : 0,
+            transition: "opacity 0.25s",
+            zIndex: 60,
+          }}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <button
+            onClick={() => setShowPresenterNotes((v) => !v)}
+            style={{ padding: "6px 12px", background: "#333", color: "#eee", border: "1px solid #555", borderRadius: 4, cursor: "pointer", fontSize: 12 }}
+          >
+            Notes (N)
+          </button>
+          <button
+            onClick={exitPresent}
+            style={{ padding: "6px 12px", background: "#333", color: "#eee", border: "1px solid #555", borderRadius: 4, cursor: "pointer", fontSize: 12 }}
+          >
+            End show (Esc)
+          </button>
+        </div>
+
+        <div
+          style={{
+            position: "fixed",
+            bottom: 14,
+            left: "50%",
+            transform: "translateX(-50%)",
+            display: "flex",
+            alignItems: "center",
+            gap: 10,
+            background: "rgba(20,20,20,0.9)",
+            padding: "6px 14px",
+            borderRadius: 8,
+            border: "1px solid #444",
+            color: "#ccc",
+            fontSize: 12,
+            opacity: showControls ? 1 : 0,
+            transition: "opacity 0.25s",
+            zIndex: 60,
+          }}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <button
+            onClick={() => presentIndex > 0 && setPresentIndex(presentIndex - 1)}
+            style={{ background: "transparent", border: "none", color: "#eee", cursor: "pointer", fontSize: 16, padding: "0 6px" }}
+            aria-label="Previous"
+          >
+            ‹
+          </button>
+          <span>
+            {presentIndex + 1} / {pres.slides.length}
+          </span>
+          <button
+            onClick={() => presentIndex < pres.slides.length - 1 && setPresentIndex(presentIndex + 1)}
+            style={{ background: "transparent", border: "none", color: "#eee", cursor: "pointer", fontSize: 16, padding: "0 6px" }}
+            aria-label="Next"
+          >
+            ›
+          </button>
         </div>
       </div>
     );
@@ -309,33 +441,33 @@ function AppContent() {
           </div>
           <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
             <button onClick={() => fileInputRef.current?.click()} style={{ padding: "6px 10px", background: "transparent", color: "#ccc", border: "1px solid #555", borderRadius: 4, cursor: "pointer", fontSize: 12 }}>Import .gd</button>
-            <button onClick={handleNew} style={{ padding: "6px 14px", background: "#0078d4", color: "#fff", border: "none", borderRadius: 4, cursor: "pointer", fontSize: 13, fontWeight: 500 }}>Neu</button>
-            <div onClick={() => signOut({ callbackUrl: "/login" })} style={{ width: 30, height: 30, borderRadius: "50%", background: "#0078d4", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 600, fontSize: 12, cursor: "pointer" }}>
+            <button onClick={handleNew} style={{ padding: "6px 14px", background: "#0078d4", color: "#fff", border: "none", borderRadius: 4, cursor: "pointer", fontSize: 13, fontWeight: 500 }}>New</button>
+            <div onClick={() => signOut({ callbackUrl: "/login" })} title="Sign out" style={{ width: 30, height: 30, borderRadius: "50%", background: "#0078d4", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 600, fontSize: 12, cursor: "pointer" }}>
               {(session?.user?.name || "U")[0].toUpperCase()}
             </div>
           </div>
         </header>
         <main style={{ flex: 1, overflow: "auto", padding: 24 }}>
           <div style={{ maxWidth: 1000, margin: "0 auto" }}>
-            <h1 style={{ fontSize: 22, fontWeight: 600, marginBottom: 6 }}>Präsentationen</h1>
-            <p style={{ color: "#888", marginBottom: 20, fontSize: 14 }}>Erstellen, öffnen, .gd importieren</p>
+            <h1 style={{ fontSize: 22, fontWeight: 600, marginBottom: 6 }}>Presentations</h1>
+            <p style={{ color: "#888", marginBottom: 20, fontSize: 14 }}>Create, open, or import a .gd file</p>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))", gap: 14 }}>
               <button onClick={handleNew} style={{ aspectRatio: "16/10", borderRadius: 6, border: "1px dashed #555", background: "transparent", cursor: "pointer", color: "#888", fontSize: 13, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 8 }}>
                 <span style={{ fontSize: 28, color: "#0078d4" }}>+</span>
-                Neue Präsentation
+                New presentation
               </button>
               {presentations.map((p) => (
                 <div key={p.id} onClick={() => router.push(`/app?id=${p.id}`)} style={{ aspectRatio: "16/10", borderRadius: 6, cursor: "pointer", border: "1px solid #3f3f3f", background: "#2d2d2d", display: "flex", flexDirection: "column", overflow: "hidden" }}>
                   <div style={{ flex: 1, background: "#252525", display: "flex", alignItems: "center", justifyContent: "center", padding: 12, position: "relative" }}>
                     <div style={{ textAlign: "center" }}>
-                      <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 4 }}>{p.slides[0]?.title || "Leer"}</div>
-                      <div style={{ fontSize: 11, color: "#777" }}>{p.slides.length} Folien</div>
+                      <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 4 }}>{p.slides[0]?.title || "Empty"}</div>
+                      <div style={{ fontSize: 11, color: "#777" }}>{p.slides.length} slides</div>
                     </div>
-                    <button onClick={(e) => { e.stopPropagation(); if (confirm("Löschen?")) { deletePresentation(p.id); refreshList(); } }} style={{ position: "absolute", top: 6, right: 6, width: 24, height: 24, borderRadius: 4, border: "none", background: "#333", color: "#e66", cursor: "pointer", fontSize: 14 }}>×</button>
+                    <button onClick={(e) => { e.stopPropagation(); if (confirm("Delete this presentation?")) { deletePresentation(p.id); refreshList(); } }} style={{ position: "absolute", top: 6, right: 6, width: 24, height: 24, borderRadius: 4, border: "none", background: "#333", color: "#e66", cursor: "pointer", fontSize: 14 }}>×</button>
                   </div>
                   <div style={{ padding: "8px 12px" }}>
-                    <div style={{ fontWeight: 600, fontSize: 13 }}>{p.title || "Unbenannt"}</div>
-                    <div style={{ fontSize: 11, color: "#777", marginTop: 2 }}>{new Date(p.updatedAt).toLocaleDateString("de-DE")}</div>
+                    <div style={{ fontWeight: 600, fontSize: 13 }}>{p.title || "Untitled"}</div>
+                    <div style={{ fontSize: 11, color: "#777", marginTop: 2 }}>{new Date(p.updatedAt).toLocaleDateString()}</div>
                   </div>
                 </div>
               ))}
@@ -363,9 +495,10 @@ function AppContent() {
     <div style={{ position: "fixed", inset: 0, display: "flex", flexDirection: "column", background: "#1e1e1e" }}>
       <div style={{ height: 36, display: "flex", alignItems: "center", padding: "0 10px", gap: 8, background: "#2d2d2d", borderBottom: "1px solid #3f3f3f", flexShrink: 0 }}>
         <button onClick={() => { saveCurrent(); router.push("/app"); }} style={{ background: "none", border: "none", color: "#aaa", cursor: "pointer", fontSize: 16 }}>←</button>
-        <input value={pres.title} onChange={(e) => save({ ...pres, title: e.target.value })} style={{ background: "transparent", border: "none", color: "#eee", fontSize: 13, fontWeight: 600, outline: "none", minWidth: 80, maxWidth: 200 }} />
+        <input value={pres.title} onChange={(e) => save({ ...pres, title: e.target.value })} style={{ background: "transparent", border: "none", color: "#eee", fontSize: 13, fontWeight: 600, outline: "none", minWidth: 80, maxWidth: 220 }} />
         <div style={{ flex: 1 }} />
-        <button onClick={() => startPresent(false)} style={{ padding: "4px 12px", background: "#0078d4", color: "#fff", border: "none", borderRadius: 3, cursor: "pointer", fontSize: 12, fontWeight: 500 }}>▶ Präsentieren</button>
+        <button onClick={() => startPresent(true)} style={{ padding: "4px 10px", background: "transparent", color: "#ccc", border: "1px solid #555", borderRadius: 3, cursor: "pointer", fontSize: 12 }}>From start</button>
+        <button onClick={() => startPresent(false)} style={{ padding: "4px 12px", background: "#0078d4", color: "#fff", border: "none", borderRadius: 3, cursor: "pointer", fontSize: 12, fontWeight: 500 }}>▶ Present</button>
         <div onClick={() => signOut({ callbackUrl: "/login" })} style={{ width: 26, height: 26, borderRadius: "50%", background: "#0078d4", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 600, fontSize: 11, cursor: "pointer" }}>
           {(session?.user?.name || "U")[0].toUpperCase()}
         </div>
@@ -373,7 +506,7 @@ function AppContent() {
 
       <div style={{ display: "flex", background: "#252526", borderBottom: "1px solid #3f3f3f", overflowX: "auto", flexShrink: 0 }}>
         {(["home", "insert", "design", "transitions", "animations", "view"] as RibbonTab[]).map((tab) => {
-          const labels: Record<string, string> = { home: "Start", insert: "Einfügen", design: "Entwurf", transitions: "Übergänge", animations: "Animationen", view: "Ansicht" };
+          const labels: Record<string, string> = { home: "Home", insert: "Insert", design: "Design", transitions: "Transitions", animations: "Animations", view: "View" };
           return (
             <button key={tab} onClick={() => setRibbonTab(tab)} style={{
               padding: "7px 12px", border: "none", background: "transparent", flexShrink: 0, cursor: "pointer", fontSize: 12.5,
@@ -386,17 +519,17 @@ function AppContent() {
 
       <div style={{ display: "flex", alignItems: "center", gap: 2, padding: "5px 10px", background: "#2d2d2d", borderBottom: "1px solid #3f3f3f", minHeight: 42, overflowX: "auto", flexShrink: 0 }}>
         {ribbonTab === "home" && (<>
-          <RBtn label="Neue Folie" onClick={addSlide} />
-          <RBtn label="Löschen" onClick={() => {
-            if (!pres || pres.slides.length <= 1) { toast("Mindestens eine Folie"); return; }
-            if (!confirm("Folie löschen?")) return;
+          <RBtn label="New slide" onClick={addSlide} />
+          <RBtn label="Delete" onClick={() => {
+            if (!pres || pres.slides.length <= 1) { toast("Keep at least one slide"); return; }
+            if (!confirm("Delete this slide?")) return;
             const slides = pres.slides.filter((_, i) => i !== currentIndex);
             loadedIndexRef.current = -1;
             save({ ...pres, slides });
             setCurrentIndex(Math.min(currentIndex, slides.length - 1));
           }} />
         </>)}
-        {ribbonTab === "insert" && <RBtn label="Bild" onClick={() => imageInputRef.current?.click()} />}
+        {ribbonTab === "insert" && <RBtn label="Image" onClick={() => imageInputRef.current?.click()} />}
         {ribbonTab === "design" && THEMES.map((t) => (
           <button key={t.id} onClick={() => { setThemeId(t.id); save({ ...pres, themeId: t.id }); }} title={t.name}
             style={{ width: 48, height: 30, borderRadius: 3, marginRight: 4, cursor: "pointer", flexShrink: 0, border: themeId === t.id ? "2px solid #0078d4" : "1px solid #555", background: t.slideBg }} />
@@ -420,11 +553,11 @@ function AppContent() {
           }} />
         ))}
         {ribbonTab === "view" && (<>
-          <RBtn label="Als .gd" onClick={() => downloadGd("gd")} />
-          <RBtn label="Als .gdf" onClick={() => downloadGd("gdf")} />
-          <RBtn label=".gd Import" onClick={() => fileInputRef.current?.click()} />
+          <RBtn label="Download .gd" onClick={() => downloadGd("gd")} />
+          <RBtn label="Download .gdf" onClick={() => downloadGd("gdf")} />
+          <RBtn label="Import .gd" onClick={() => fileInputRef.current?.click()} />
           <Sep />
-          <RBtn label="OneDrive speichern" onClick={saveOneDrive} />
+          <RBtn label="Notes panel" onClick={() => setNotesVisible(!notesVisible)} />
         </>)}
       </div>
 
@@ -438,7 +571,7 @@ function AppContent() {
               <div style={{ fontSize: 10, fontWeight: 600, color: theme.slideText, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{i + 1}. {s.title || "Untitled"}</div>
             </div>
           ))}
-          <button onClick={addSlide} style={{ padding: 6, borderRadius: 3, border: "1px dashed #555", background: "transparent", color: "#888", fontSize: 11, cursor: "pointer" }}>+ Folie</button>
+          <button onClick={addSlide} style={{ padding: 6, borderRadius: 3, border: "1px dashed #555", background: "transparent", color: "#888", fontSize: 11, cursor: "pointer" }}>+ Slide</button>
         </aside>
 
         <div style={{ flex: 1, display: "flex", flexDirection: "column", minWidth: 0 }}>
@@ -463,20 +596,20 @@ function AppContent() {
           </div>
           {notesVisible && (
             <div style={{ borderTop: "1px solid #3f3f3f", padding: "6px 14px", background: "#252526", flexShrink: 0 }}>
-              <div style={{ fontSize: 10, fontWeight: 600, color: "#777", marginBottom: 2 }}>NOTIZEN</div>
+              <div style={{ fontSize: 10, fontWeight: 600, color: "#777", marginBottom: 2 }}>NOTES</div>
               <textarea value={slide.notes || ""} onChange={(e) => {
                 const slides = [...pres.slides];
                 slides[currentIndex] = { ...slides[currentIndex], notes: e.target.value };
                 setPres({ ...pres, slides });
                 upsertPresentation({ ...pres, slides });
-              }} placeholder="Notizen…" style={{ width: "100%", background: "transparent", border: "none", color: "#bbb", fontSize: 13, resize: "none", minHeight: 36, outline: "none" }} />
+              }} placeholder="Presenter notes…" style={{ width: "100%", background: "transparent", border: "none", color: "#bbb", fontSize: 13, resize: "none", minHeight: 36, outline: "none" }} />
             </div>
           )}
         </div>
       </div>
 
       <div style={{ height: 24, display: "flex", alignItems: "center", padding: "0 12px", fontSize: 11, background: "#0078d4", color: "rgba(255,255,255,0.85)", flexShrink: 0 }}>
-        Folie {currentIndex + 1}/{pres.slides.length}
+        Slide {currentIndex + 1}/{pres.slides.length}
       </div>
 
       <input ref={imageInputRef} type="file" accept="image/*" style={{ display: "none" }} onChange={(e) => {
@@ -488,7 +621,7 @@ function AppContent() {
           const slides = [...updated.slides];
           slides[currentIndex] = { ...slides[currentIndex], image: ev.target?.result as string };
           save({ ...updated, slides });
-          toast("Bild eingefügt");
+          toast("Image added");
         };
         reader.readAsDataURL(file);
         e.target.value = "";
@@ -501,7 +634,7 @@ function AppContent() {
 
 export default function AppPage() {
   return (
-    <Suspense fallback={<div style={{ display: "flex", height: "100vh", alignItems: "center", justifyContent: "center", background: "#1e1e1e" }}><p style={{ color: "#888" }}>Laden…</p></div>}>
+    <Suspense fallback={<div style={{ display: "flex", height: "100vh", alignItems: "center", justifyContent: "center", background: "#1e1e1e" }}><p style={{ color: "#888" }}>Loading…</p></div>}>
       <AppContent />
     </Suspense>
   );
