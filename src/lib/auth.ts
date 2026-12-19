@@ -1,5 +1,6 @@
 import type { NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
+import { getSupabaseAnon } from "@/lib/supabase";
 
 export const authOptions: NextAuthOptions = {
   providers: [
@@ -13,28 +14,34 @@ export const authOptions: NextAuthOptions = {
       async authorize(credentials) {
         if (!credentials?.email || !credentials?.password) return null;
 
-        // Demo account
-        if (
-          credentials.email === "demo@glassdeck.app" &&
-          credentials.password === "demo1234"
-        ) {
-          return {
-            id: "demo-user",
-            name: "Demo User",
-            email: "demo@glassdeck.app",
-            image: null,
-          };
+        const email = credentials.email.trim().toLowerCase();
+        const password = credentials.password;
+
+        const supabase = getSupabaseAnon();
+        if (!supabase) {
+          console.error("Supabase anon client not configured");
+          return null;
         }
 
-        // Any email + password works (client stores profile after register)
+        const { data, error } = await supabase.auth.signInWithPassword({
+          email,
+          password,
+        });
+
+        if (error || !data.user) {
+          return null;
+        }
+
+        const meta = data.user.user_metadata || {};
         const name =
-          (credentials.name && credentials.name.trim()) ||
-          credentials.email.split("@")[0];
+          (typeof meta.name === "string" && meta.name.trim()) ||
+          (typeof meta.full_name === "string" && meta.full_name.trim()) ||
+          email.split("@")[0];
 
         return {
-          id: credentials.email.toLowerCase(),
+          id: data.user.id,
           name,
-          email: credentials.email.toLowerCase(),
+          email: data.user.email || email,
           image: null,
         };
       },
@@ -56,7 +63,7 @@ export const authOptions: NextAuthOptions = {
     },
     async session({ session, token }) {
       if (session.user) {
-        (session.user as any).id = token.id;
+        (session.user as { id?: string }).id = token.id as string;
         session.user.name = token.name as string;
       }
       return session;

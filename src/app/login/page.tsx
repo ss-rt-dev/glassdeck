@@ -10,28 +10,32 @@ export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    if (session) router.replace("/app");
-  }, [session, router]);
+    if (status === "authenticated" && session) router.replace("/app");
+  }, [status, session, router]);
 
-  async function handleSubmit(e: React.FormEvent) {
+  async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
-    setLoading(true);
     setError("");
-    const res = await signIn("credentials", {
-      email,
+    setLoading(true);
+
+    const result = await signIn("credentials", {
+      email: email.trim().toLowerCase(),
       password,
       redirect: false,
     });
+
     setLoading(false);
-    if (res?.error) {
-      setError("Sign-in failed. Check your email and password.");
-    } else {
-      router.push("/app");
+
+    if (result?.error) {
+      setError("Invalid email or password.");
+      return;
     }
+
+    router.replace("/app");
   }
 
   if (status === "loading") {
@@ -45,67 +49,37 @@ export default function LoginPage() {
   return (
     <div
       style={{
-        position: "fixed",
-        inset: 0,
+        position: "relative",
+        zIndex: 1,
+        minHeight: "100vh",
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        padding: "1.25rem",
-        zIndex: 10,
+        padding: 20,
       }}
     >
-      <div
-        className="glass-strong"
-        style={{
-          width: "100%",
-          maxWidth: 400,
-          padding: "2rem 1.75rem",
-          borderRadius: 16,
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "center", gap: "0.65rem", marginBottom: "1.5rem" }}>
-          <svg width="32" height="32" viewBox="0 0 36 36" fill="none">
-            <rect x="2" y="2" width="14" height="14" rx="3" fill="#0078d4" />
-            <rect x="20" y="2" width="14" height="14" rx="3" fill="#1a86d9" />
-            <rect x="2" y="20" width="14" height="14" rx="3" fill="#4aa3e5" />
-            <rect x="20" y="20" width="14" height="14" rx="3" fill="#7ec1f0" />
-          </svg>
-          <span style={{ fontSize: "1.25rem", fontWeight: 700 }}>GlassDeck</span>
+      <div className="glass-strong" style={{ width: "100%", maxWidth: 400, borderRadius: 16, padding: "2rem 1.75rem" }}>
+        <div style={{ textAlign: "center", marginBottom: 24 }}>
+          <Link href="/" style={{ display: "inline-flex", alignItems: "center", gap: 8, color: "inherit", textDecoration: "none", fontWeight: 700, fontSize: 18 }}>
+            <svg width="28" height="28" viewBox="0 0 36 36" fill="none">
+              <rect x="2" y="2" width="14" height="14" rx="3" fill="#3b82f6" />
+              <rect x="20" y="2" width="14" height="14" rx="3" fill="#60a5fa" />
+              <rect x="2" y="20" width="14" height="14" rx="3" fill="#818cf8" />
+              <rect x="20" y="20" width="14" height="14" rx="3" fill="#a5b4fc" />
+            </svg>
+            GlassDeck
+          </Link>
+          <p style={{ color: "var(--text-muted)", fontSize: 14, marginTop: 10 }}>Sign in to your account</p>
         </div>
 
-        <h1 style={{ fontSize: "1.4rem", fontWeight: 700, marginBottom: 4 }}>Sign in</h1>
-        <p style={{ color: "var(--text-muted)", fontSize: "0.9rem", marginBottom: "1.4rem" }}>
-          Open a link. Present in the browser. No download.
-        </p>
-
-        <form onSubmit={handleSubmit}>
+        <form onSubmit={onSubmit}>
           <div style={{ marginBottom: "1rem" }}>
-            <label style={{ display: "block", fontSize: "0.8rem", fontWeight: 500, color: "var(--text-muted)", marginBottom: 6 }}>
-              Email
-            </label>
-            <input
-              className="form-input"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@company.com"
-              required
-              autoComplete="email"
-            />
+            <label style={{ display: "block", fontSize: "0.8rem", fontWeight: 500, color: "var(--text-muted)", marginBottom: 6 }}>Email</label>
+            <input className="form-input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" required autoComplete="email" />
           </div>
           <div style={{ marginBottom: "1.25rem" }}>
-            <label style={{ display: "block", fontSize: "0.8rem", fontWeight: 500, color: "var(--text-muted)", marginBottom: 6 }}>
-              Password
-            </label>
-            <input
-              className="form-input"
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
-              required
-              autoComplete="current-password"
-            />
+            <label style={{ display: "block", fontSize: "0.8rem", fontWeight: 500, color: "var(--text-muted)", marginBottom: 6 }}>Password</label>
+            <input className="form-input" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Your password" required autoComplete="current-password" />
           </div>
 
           {error && <p style={{ color: "#f87171", fontSize: 13, marginBottom: 12 }}>{error}</p>}
@@ -116,14 +90,10 @@ export default function LoginPage() {
         </form>
 
         <p style={{ marginTop: 18, fontSize: 13, color: "var(--text-muted)", textAlign: "center" }}>
-          No account?{" "}
+          No account yet?{" "}
           <Link href="/register" style={{ color: "#60a5fa", textDecoration: "none", fontWeight: 600 }}>
             Create one
           </Link>
-        </p>
-
-        <p style={{ marginTop: 12, fontSize: 11, color: "var(--text-muted)", textAlign: "center" }}>
-          Demo: demo@glassdeck.app / demo1234
         </p>
       </div>
     </div>
