@@ -22,6 +22,8 @@ function anonKey() {
   return (
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
     process.env.SUPABASE_ANON_KEY ||
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+    process.env.SUPABASE_PUBLISHABLE_KEY ||
     process.env.NEXT_PUBLIC_SUPABASE_KEY ||
     ""
   ).trim();
@@ -53,7 +55,6 @@ export function isSupabaseAuthConfigured() {
   return !!(supabaseUrl() && anonKey());
 }
 
-/** Which pieces are missing (for error messages). */
 export function supabaseConfigStatus() {
   return {
     url: !!supabaseUrl(),
