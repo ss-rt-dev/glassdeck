@@ -209,57 +209,22 @@ export default function Home() {
 
       <footer className="ay-footer">
         <span>© {new Date().getFullYear()} GlassDeck</span>
-        <span>Presentations in the browser</span>
+        <span style={{ display: "flex", gap: 14, flexWrap: "wrap" }}>
+          <a href="/legal" style={{ color: "inherit", textDecoration: "none" }}>Legal</a>
+          <span>Presentations in the browser</span>
+        </span>
       </footer>
 
       <style>{`
-        .ay-page {
-          position: relative;
-          z-index: 1;
-          min-height: 100vh;
-          overflow-x: hidden;
-          background: #050810;
-          color: #eef3ff;
-          font-family: Inter, system-ui, -apple-system, sans-serif;
-        }
-        .ay-bg {
-          position: fixed;
-          inset: 0;
-          z-index: 0;
-          pointer-events: none;
-          overflow: hidden;
-          background: radial-gradient(ellipse 80% 50% at 50% -10%, rgba(37,99,235,0.25), transparent 55%),
-                      linear-gradient(180deg, #050810 0%, #070b16 40%, #050810 100%);
-        }
-        .orb {
-          position: absolute;
-          border-radius: 50%;
-          filter: blur(60px);
-          opacity: 0.55;
-          animation: orb-float 16s ease-in-out infinite;
-        }
+        .ay-page { position: relative; z-index: 1; min-height: 100vh; overflow-x: hidden; background: #050810; color: #eef3ff; font-family: Inter, system-ui, -apple-system, sans-serif; }
+        .ay-bg { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; background: radial-gradient(ellipse 80% 50% at 50% -10%, rgba(37,99,235,0.25), transparent 55%), linear-gradient(180deg, #050810 0%, #070b16 40%, #050810 100%); }
+        .orb { position: absolute; border-radius: 50%; filter: blur(60px); opacity: 0.55; animation: orb-float 16s ease-in-out infinite; }
         .orb-a { width: 420px; height: 420px; left: -80px; top: -60px; background: rgba(37, 99, 235, 0.55); }
         .orb-b { width: 360px; height: 360px; right: -60px; top: 20%; background: rgba(56, 189, 248, 0.28); animation-delay: -5s; animation-duration: 20s; }
         .orb-c { width: 480px; height: 480px; left: 30%; bottom: -160px; background: rgba(99, 102, 241, 0.3); animation-delay: -9s; animation-duration: 22s; }
-        @keyframes orb-float {
-          0%, 100% { transform: translate(0, 0) scale(1); }
-          33% { transform: translate(30px, 20px) scale(1.06); }
-          66% { transform: translate(-20px, 30px) scale(0.96); }
-        }
-        .grid-fade {
-          position: absolute;
-          inset: 0;
-          background-image:
-            linear-gradient(rgba(96,165,250,0.05) 1px, transparent 1px),
-            linear-gradient(90deg, rgba(96,165,250,0.05) 1px, transparent 1px);
-          background-size: 64px 64px;
-          mask-image: radial-gradient(ellipse 70% 55% at 50% 30%, black, transparent);
-          animation: grid-pulse 8s ease-in-out infinite;
-        }
-        @keyframes grid-pulse {
-          0%, 100% { opacity: 0.45; }
-          50% { opacity: 0.8; }
-        }
+        @keyframes orb-float { 0%, 100% { transform: translate(0, 0) scale(1); } 33% { transform: translate(30px, 20px) scale(1.06); } 66% { transform: translate(-20px, 30px) scale(0.96); } }
+        .grid-fade { position: absolute; inset: 0; background-image: linear-gradient(rgba(96,165,250,0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(96,165,250,0.05) 1px, transparent 1px); background-size: 64px 64px; mask-image: radial-gradient(ellipse 70% 55% at 50% 30%, black, transparent); animation: grid-pulse 8s ease-in-out infinite; }
+        @keyframes grid-pulse { 0%, 100% { opacity: 0.45; } 50% { opacity: 0.8; } }
         .ay-bg-art { position: absolute; inset: 0; width: 100%; height: 100%; }
         .curve { stroke: rgba(96, 165, 250, 0.12); stroke-dasharray: 8 10; animation: dash-move 24s linear infinite; }
         .c2 { animation-duration: 32s; stroke: rgba(129, 140, 248, 0.1); }
@@ -267,64 +232,30 @@ export default function Home() {
         @keyframes dash-move { to { stroke-dashoffset: -400; } }
         .anim-fade-up { opacity: 0; transform: translateY(18px); animation: fade-up 0.7s ease forwards; }
         .anim-fade-down { opacity: 0; transform: translateY(-12px); animation: fade-up 0.55s ease forwards; }
-        .d1 { animation-delay: 0.05s; }
-        .d2 { animation-delay: 0.12s; }
-        .d3 { animation-delay: 0.2s; }
-        .d4 { animation-delay: 0.28s; }
-        .d5 { animation-delay: 0.36s; }
-        .d6 { animation-delay: 0.44s; }
+        .d1 { animation-delay: 0.05s; } .d2 { animation-delay: 0.12s; } .d3 { animation-delay: 0.2s; } .d4 { animation-delay: 0.28s; } .d5 { animation-delay: 0.36s; } .d6 { animation-delay: 0.44s; }
         @keyframes fade-up { to { opacity: 1; transform: translateY(0); } }
         .ay-nav-wrap { position: sticky; top: 0; z-index: 50; padding: 14px 14px 0; }
-        .ay-nav {
-          max-width: 980px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px;
-          padding: 8px 10px 8px 16px; border-radius: 999px;
-          background: rgba(10, 16, 32, 0.82); border: 1px solid rgba(96, 165, 250, 0.18);
-          backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
-          box-shadow: 0 10px 40px rgba(0,0,0,0.4), 0 0 0 1px rgba(59,130,246,0.06);
-        }
+        .ay-nav { max-width: 980px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 10px 8px 16px; border-radius: 999px; background: rgba(10, 16, 32, 0.82); border: 1px solid rgba(96, 165, 250, 0.18); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); box-shadow: 0 10px 40px rgba(0,0,0,0.4), 0 0 0 1px rgba(59,130,246,0.06); }
         .ay-brand { display: flex; align-items: center; gap: 8px; font-weight: 650; font-size: 14px; white-space: nowrap; }
         .ay-nav-links { display: flex; gap: 20px; font-size: 13px; color: #93a4c3; }
         .ay-nav-links a { color: inherit; text-decoration: none; transition: color 0.2s; }
         .ay-nav-links a:hover { color: #e0ecff; }
-        .ay-btn-primary {
-          display: inline-flex; align-items: center; gap: 7px; padding: 10px 16px; border-radius: 999px;
-          background: linear-gradient(135deg, #3b82f6, #2563eb); color: #fff; text-decoration: none;
-          font-size: 13px; font-weight: 600; white-space: nowrap; border: none;
-          box-shadow: 0 8px 24px rgba(37, 99, 235, 0.35);
-          transition: transform 0.2s, filter 0.2s, box-shadow 0.2s;
-        }
+        .ay-btn-primary { display: inline-flex; align-items: center; gap: 7px; padding: 10px 16px; border-radius: 999px; background: linear-gradient(135deg, #3b82f6, #2563eb); color: #fff; text-decoration: none; font-size: 13px; font-weight: 600; white-space: nowrap; border: none; box-shadow: 0 8px 24px rgba(37, 99, 235, 0.35); transition: transform 0.2s, filter 0.2s, box-shadow 0.2s; }
         .ay-btn-primary:hover { filter: brightness(1.08); transform: translateY(-1px); box-shadow: 0 12px 28px rgba(37, 99, 235, 0.45); }
-        .ay-btn-dark {
-          display: inline-flex; align-items: center; padding: 10px 16px; border-radius: 999px;
-          border: 1px solid rgba(96,165,250,0.22); color: #dbe7ff; text-decoration: none; font-size: 13px;
-          background: rgba(255,255,255,0.04); transition: background 0.2s, border-color 0.2s;
-        }
+        .ay-btn-dark { display: inline-flex; align-items: center; padding: 10px 16px; border-radius: 999px; border: 1px solid rgba(96,165,250,0.22); color: #dbe7ff; text-decoration: none; font-size: 13px; background: rgba(255,255,255,0.04); transition: background 0.2s, border-color 0.2s; }
         .ay-btn-dark:hover { background: rgba(59,130,246,0.12); border-color: rgba(96,165,250,0.4); }
         .ay-hero { position: relative; z-index: 1; max-width: 920px; margin: 0 auto; padding: 48px 20px 28px; }
         .ay-kicker { font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: #60a5fa; font-weight: 600; margin-bottom: 18px; }
-        .ay-h1 {
-          display: flex; flex-direction: column; gap: 0.05em;
-          font-size: clamp(2.8rem, 10vw, 5.2rem); line-height: 0.95; font-weight: 650; letter-spacing: -0.04em; margin-bottom: 22px;
-        }
+        .ay-h1 { display: flex; flex-direction: column; gap: 0.05em; font-size: clamp(2.8rem, 10vw, 5.2rem); line-height: 0.95; font-weight: 650; letter-spacing: -0.04em; margin-bottom: 22px; }
         .ay-h1-white { color: #f4f7ff; }
-        .ay-h1-blue {
-          background: linear-gradient(90deg, #60a5fa, #818cf8, #38bdf8); background-size: 200% 100%;
-          -webkit-background-clip: text; background-clip: text; color: transparent;
-          animation: gradient-shift 6s ease infinite;
-        }
+        .ay-h1-blue { background: linear-gradient(90deg, #60a5fa, #818cf8, #38bdf8); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: gradient-shift 6s ease infinite; }
         @keyframes gradient-shift { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
         .ay-lead { font-size: 1.02rem; line-height: 1.65; color: #9aacc8; max-width: 34rem; margin-bottom: 26px; }
         .ay-hero-actions { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin-bottom: 36px; }
         .ay-link-ghost { color: #c5d4ef; text-decoration: none; font-size: 14px; font-weight: 500; display: inline-flex; gap: 6px; align-items: center; transition: color 0.2s; }
         .ay-link-ghost:hover { color: #fff; }
         .ay-mock-wrap { position: relative; margin-bottom: 28px; }
-        .ay-mock {
-          border-radius: 22px; padding: 14px;
-          background: linear-gradient(160deg, rgba(30,41,70,0.9), rgba(12,18,36,0.95));
-          border: 1px solid rgba(96,165,250,0.18);
-          box-shadow: 0 30px 80px rgba(0,0,0,0.45), 0 0 40px rgba(37,99,235,0.12);
-          transition: transform 0.35s ease, box-shadow 0.35s ease;
-        }
+        .ay-mock { border-radius: 22px; padding: 14px; background: linear-gradient(160deg, rgba(30,41,70,0.9), rgba(12,18,36,0.95)); border: 1px solid rgba(96,165,250,0.18); box-shadow: 0 30px 80px rgba(0,0,0,0.45), 0 0 40px rgba(37,99,235,0.12); transition: transform 0.35s ease, box-shadow 0.35s ease; }
         .ay-mock:hover { transform: translateY(-4px); box-shadow: 0 36px 90px rgba(0,0,0,0.5), 0 0 50px rgba(37,99,235,0.18); }
         .ay-mock-screen { border-radius: 14px; overflow: hidden; background: #0a1020; border: 1px solid rgba(96,165,250,0.12); min-height: 220px; }
         .ay-mock-top { display: flex; justify-content: space-between; padding: 12px 14px; font-size: 11px; color: #e0ecff; border-bottom: 1px solid rgba(96,165,250,0.1); }
@@ -340,22 +271,12 @@ export default function Home() {
         .b2 { width: 48px; height: 48px; left: 18%; bottom: 20%; background: #6366f1; border-radius: 50%; animation-delay: -3s; }
         .b3 { width: 90px; height: 28px; left: 30%; top: 62%; background: rgba(96,165,250,0.2); border-radius: 999px; animation-delay: -5s; }
         @keyframes blob-drift { 0%, 100% { transform: translate(0,0) rotate(0deg); } 50% { transform: translate(8px,-10px) rotate(6deg); } }
-        .ay-float-chip {
-          position: absolute; right: 12px; bottom: -12px; display: inline-flex; gap: 8px; align-items: center;
-          padding: 10px 14px; border-radius: 14px; background: rgba(10, 16, 32, 0.95);
-          border: 1px solid rgba(96,165,250,0.25); font-size: 12px; color: #dbe7ff;
-          box-shadow: 0 12px 30px rgba(0,0,0,0.4); animation: chip-bob 4s ease-in-out infinite;
-        }
+        .ay-float-chip { position: absolute; right: 12px; bottom: -12px; display: inline-flex; gap: 8px; align-items: center; padding: 10px 14px; border-radius: 14px; background: rgba(10, 16, 32, 0.95); border: 1px solid rgba(96,165,250,0.25); font-size: 12px; color: #dbe7ff; box-shadow: 0 12px 30px rgba(0,0,0,0.4); animation: chip-bob 4s ease-in-out infinite; }
         @keyframes chip-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
         .ay-services { margin-top: 36px; border-radius: 18px; background: rgba(10, 16, 32, 0.85); border: 1px solid rgba(96,165,250,0.14); overflow: hidden; backdrop-filter: blur(12px); }
         .ay-services-head { padding: 14px 16px; font-size: 13px; color: #9aacc8; border-bottom: 1px solid rgba(96,165,250,0.1); }
         .ay-services-grid { display: grid; grid-template-columns: 1fr 1fr; }
-        .ay-service {
-          display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 16px;
-          color: #e0ecff; text-decoration: none; font-size: 13.5px;
-          border-top: 1px solid rgba(96,165,250,0.07); border-right: 1px solid rgba(96,165,250,0.07);
-          transition: background 0.2s, color 0.2s;
-        }
+        .ay-service { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 16px; color: #e0ecff; text-decoration: none; font-size: 13.5px; border-top: 1px solid rgba(96,165,250,0.07); border-right: 1px solid rgba(96,165,250,0.07); transition: background 0.2s, color 0.2s; }
         .ay-service:nth-child(2n) { border-right: none; }
         .ay-service .arr { color: #60a5fa; transition: transform 0.2s; }
         .ay-service:hover { background: rgba(59,130,246,0.1); }
@@ -393,21 +314,10 @@ export default function Home() {
         .cg.accent { background: linear-gradient(135deg, #3b82f6, #2563eb); color: #fff; border-color: transparent; }
         .ay-about .ay-punch { font-size: 1.15rem; font-weight: 560; color: #dbe7ff; margin-top: 8px; }
         .ay-cta-wrap { position: relative; z-index: 1; max-width: 920px; margin: 24px auto 20px; padding: 0 20px; }
-        .ay-cta {
-          border-radius: 28px; padding: 40px 22px; text-align: center;
-          background: linear-gradient(160deg, rgba(30,58,138,0.35), rgba(10,16,32,0.95));
-          border: 1px solid rgba(96,165,250,0.2); box-shadow: 0 0 60px rgba(37,99,235,0.12);
-        }
+        .ay-cta { border-radius: 28px; padding: 40px 22px; text-align: center; background: linear-gradient(160deg, rgba(30,58,138,0.35), rgba(10,16,32,0.95)); border: 1px solid rgba(96,165,250,0.2); box-shadow: 0 0 60px rgba(37,99,235,0.12); }
         .ay-footer { position: relative; z-index: 1; max-width: 920px; margin: 0 auto; padding: 24px 20px 40px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; color: #6b7f9e; font-size: 12px; }
-        @media (max-width: 720px) {
-          .ay-nav-links { display: none; }
-          .ay-mock-body { grid-template-columns: 1fr; }
-          .ay-cloud-grid { grid-template-columns: 1fr; }
-        }
-        @media (prefers-reduced-motion: reduce) {
-          .orb, .curve, .grid-fade, .blob, .ay-float-chip, .ay-stack-cards, .flow-node, .ay-marquee-track, .ay-h1-blue, .anim-fade-up, .anim-fade-down { animation: none !important; }
-          .anim-fade-up, .anim-fade-down { opacity: 1; transform: none; }
-        }
+        @media (max-width: 720px) { .ay-nav-links { display: none; } .ay-mock-body { grid-template-columns: 1fr; } .ay-cloud-grid { grid-template-columns: 1fr; } }
+        @media (prefers-reduced-motion: reduce) { .orb, .curve, .grid-fade, .blob, .ay-float-chip, .ay-stack-cards, .flow-node, .ay-marquee-track, .ay-h1-blue, .anim-fade-up, .anim-fade-down { animation: none !important; } .anim-fade-up, .anim-fade-down { opacity: 1; transform: none; } }
       `}</style>
     </div>
   );
