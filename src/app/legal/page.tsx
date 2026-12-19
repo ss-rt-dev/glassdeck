@@ -3,44 +3,74 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
-type Tab = "impressum" | "datenschutz" | "agb";
+type Tab = "imprint" | "privacy" | "terms";
 
-const TABS: { id: Tab; label: string; icon: string }[] = [
-  { id: "impressum", label: "Impressum", icon: "📄" },
-  { id: "datenschutz", label: "Datenschutz", icon: "🛡" },
-  { id: "agb", label: "AGB", icon: "📋" },
+const TABS: { id: Tab; label: string }[] = [
+  { id: "imprint", label: "Imprint" },
+  { id: "privacy", label: "Privacy" },
+  { id: "terms", label: "Terms" },
 ];
 
 const SIDEBARS: Record<Tab, { id: string; label: string }[]> = {
-  impressum: [
-    { id: "anbieter", label: "Angaben zum Diensteanbieter" },
-    { id: "dsa", label: "Zentrale Kontaktstelle (DSA)" },
-    { id: "inhalt", label: "Verantwortlich für den Inhalt" },
-    { id: "streit", label: "Verbraucherstreitbeilegung" },
-    { id: "haftung", label: "Haftungsausschluss" },
+  imprint: [
+    { id: "provider", label: "Service provider" },
+    { id: "dsa", label: "DSA contact point" },
+    { id: "content", label: "Responsible for content" },
+    { id: "dispute", label: "Consumer dispute resolution" },
+    { id: "disclaimer", label: "Disclaimer" },
   ],
-  datenschutz: [
-    { id: "verantwortlicher", label: "1. Verantwortlicher" },
-    { id: "daten", label: "2. Welche Daten wir verarbeiten" },
-    { id: "zwecke", label: "3. Zwecke und Rechtsgrundlagen" },
-    { id: "dienste", label: "4. Eingebundene Dienste" },
-    { id: "speicher", label: "5. Speicherdauer" },
-    { id: "rechte", label: "6. Deine Rechte" },
+  privacy: [
+    { id: "controller", label: "1. Controller" },
+    { id: "data", label: "2. Data we process" },
+    { id: "purposes", label: "3. Purposes and legal bases" },
+    { id: "processors", label: "4. Processors / services" },
+    { id: "retention", label: "5. Storage period" },
+    { id: "rights", label: "6. Your rights" },
   ],
-  agb: [
-    { id: "geltung", label: "1. Geltungsbereich" },
-    { id: "leistung", label: "2. Leistung" },
-    { id: "pflichten", label: "3. Pflichten der Nutzer" },
-    { id: "verbot", label: "4. Verbotene Nutzung" },
-    { id: "agb-haftung", label: "5. Haftung" },
-    { id: "agb-streit", label: "6. Streitbeilegung" },
+  terms: [
+    { id: "scope", label: "1. Scope" },
+    { id: "service", label: "2. Service" },
+    { id: "duties", label: "3. User duties" },
+    { id: "prohibited", label: "4. Prohibited use" },
+    { id: "liability", label: "5. Liability" },
+    { id: "odr", label: "6. Dispute resolution" },
   ],
 };
 
-export default function LegalPage() {
-  const [tab, setTab] = useState<Tab>("impressum");
-  const [section, setSection] = useState(SIDEBARS.impressum[0].id);
+function IconDoc({ active }: { active?: boolean }) {
+  const c = active ? "#93c5fd" : "#6b7f9e";
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden>
+      <path d="M7 3h7l5 5v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z" stroke={c} strokeWidth="1.7" />
+      <path d="M14 3v5h5" stroke={c} strokeWidth="1.7" />
+      <path d="M9 13h6M9 17h4" stroke={c} strokeWidth="1.7" strokeLinecap="round" />
+    </svg>
+  );
+}
+function IconShield({ active }: { active?: boolean }) {
+  const c = active ? "#93c5fd" : "#6b7f9e";
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden>
+      <path d="M12 3l8 3v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6l8-3z" stroke={c} strokeWidth="1.7" />
+      <path d="M9 12l2 2 4-4" stroke={c} strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+function IconList({ active }: { active?: boolean }) {
+  const c = active ? "#93c5fd" : "#6b7f9e";
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden>
+      <path d="M8 7h12M8 12h12M8 17h12" stroke={c} strokeWidth="1.7" strokeLinecap="round" />
+      <circle cx="4.5" cy="7" r="1.2" fill={c} />
+      <circle cx="4.5" cy="12" r="1.2" fill={c} />
+      <circle cx="4.5" cy="17" r="1.2" fill={c} />
+    </svg>
+  );
+}
 
+export default function LegalPage() {
+  const [tab, setTab] = useState<Tab>("imprint");
+  const [section, setSection] = useState(SIDEBARS.imprint[0].id);
   const sidebar = useMemo(() => SIDEBARS[tab], [tab]);
 
   function switchTab(next: Tab) {
@@ -56,55 +86,61 @@ export default function LegalPage() {
 
   return (
     <div className="legal-page">
+      <div className="legal-bg" aria-hidden>
+        <div className="orb a" />
+        <div className="orb b" />
+      </div>
+
       <header className="legal-top">
         <Link href="/" className="legal-brand">
           <svg width="18" height="18" viewBox="0 0 36 36" fill="none" aria-hidden>
-            <rect x="2" y="2" width="14" height="14" rx="3" fill="#f5f0e6" />
-            <rect x="20" y="2" width="14" height="14" rx="3" fill="#cfc6b4" />
-            <rect x="2" y="20" width="14" height="14" rx="3" fill="#a89f8c" />
-            <rect x="20" y="20" width="14" height="14" rx="3" fill="#8a8273" />
+            <rect x="2" y="2" width="14" height="14" rx="3" fill="#60a5fa" />
+            <rect x="20" y="2" width="14" height="14" rx="3" fill="#3b82f6" />
+            <rect x="2" y="20" width="14" height="14" rx="3" fill="#2563eb" />
+            <rect x="20" y="20" width="14" height="14" rx="3" fill="#1d4ed8" />
           </svg>
           GlassDeck
         </Link>
         <div className="legal-top-actions">
-          <Link href="/" className="btn-ghost">
-            Startseite
-          </Link>
-          <Link href="/app" className="btn-solid">
-            Editor →
-          </Link>
+          <Link href="/" className="btn-ghost">Home</Link>
+          <Link href="/app" className="btn-solid">Editor →</Link>
         </div>
       </header>
 
       <main className="legal-main">
-        <p className="legal-kicker">— Rechtliches</p>
+        <p className="legal-kicker">— Legal</p>
         <h1 className="legal-title">
-          Rechtliche
+          Legal
           <br />
-          Dokumentation
+          documentation
         </h1>
         <p className="legal-intro">
-          Unsere Richtlinien und Bedingungen regeln die Nutzung unserer Dienste. Bitte nimm dir einen
-          Moment Zeit, um diese wichtigen Dokumente zu lesen.
+          These policies and terms govern the use of GlassDeck. Please take a moment to read them.
         </p>
 
         <div className="legal-shell">
           <div className="legal-tabs">
-            {TABS.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                className={`legal-tab${tab === t.id ? " active" : ""}`}
-                onClick={() => switchTab(t.id)}
-              >
-                <span aria-hidden>{t.icon}</span> {t.label}
-              </button>
-            ))}
+            {TABS.map((t) => {
+              const active = tab === t.id;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  className={`legal-tab${active ? " active" : ""}`}
+                  onClick={() => switchTab(t.id)}
+                >
+                  {t.id === "imprint" && <IconDoc active={active} />}
+                  {t.id === "privacy" && <IconShield active={active} />}
+                  {t.id === "terms" && <IconList active={active} />}
+                  <span>{t.label}</span>
+                </button>
+              );
+            })}
           </div>
 
           <div className="legal-body">
             <aside className="legal-side">
-              <div className="side-label">Übersicht</div>
+              <div className="side-label">Overview</div>
               {sidebar.map((s) => (
                 <button
                   key={s.id}
@@ -118,32 +154,51 @@ export default function LegalPage() {
             </aside>
 
             <article className="legal-content">
-              {tab === "impressum" && <Impressum />}
-              {tab === "datenschutz" && <Datenschutz />}
-              {tab === "agb" && <Agb />}
+              {tab === "imprint" && <Imprint />}
+              {tab === "privacy" && <Privacy />}
+              {tab === "terms" && <Terms />}
             </article>
           </div>
         </div>
 
         <p className="legal-note">
-          Angaben zum Anbieter entsprechen{" "}
+          Provider details match{" "}
           <a href="https://www.netberg-host.de/legal" target="_blank" rel="noreferrer">
             netberg-host.de/legal
           </a>
-          . Datenschutz und AGB sind auf GlassDeck bezogen.
+          . Privacy and terms are adapted for GlassDeck.
         </p>
       </main>
 
       <style>{`
         .legal-page {
           min-height: 100vh;
-          background: #0a0908;
-          color: #f2ebe0;
+          background: #050810;
+          color: #eef3ff;
           font-family: Inter, system-ui, -apple-system, sans-serif;
           position: relative;
           z-index: 1;
           overflow: auto;
         }
+        .legal-bg {
+          position: fixed;
+          inset: 0;
+          pointer-events: none;
+          z-index: 0;
+          background:
+            radial-gradient(ellipse 70% 45% at 15% -5%, rgba(37,99,235,0.22), transparent 55%),
+            radial-gradient(ellipse 50% 40% at 90% 10%, rgba(99,102,241,0.14), transparent 50%),
+            linear-gradient(180deg, #050810 0%, #070b16 50%, #050810 100%);
+        }
+        .orb {
+          position: absolute;
+          border-radius: 50%;
+          filter: blur(70px);
+          opacity: 0.35;
+        }
+        .orb.a { width: 360px; height: 360px; left: -80px; top: 120px; background: rgba(37,99,235,0.5); }
+        .orb.b { width: 300px; height: 300px; right: -60px; bottom: 10%; background: rgba(56,189,248,0.25); }
+        .legal-top, .legal-main { position: relative; z-index: 1; }
         .legal-top {
           max-width: 1100px;
           margin: 0 auto;
@@ -157,7 +212,7 @@ export default function LegalPage() {
           display: inline-flex;
           align-items: center;
           gap: 8px;
-          color: #f2ebe0;
+          color: #eef3ff;
           text-decoration: none;
           font-weight: 650;
           font-size: 15px;
@@ -171,13 +226,14 @@ export default function LegalPage() {
           font-weight: 500;
         }
         .btn-ghost {
-          border: 1px solid rgba(242,235,224,0.14);
-          color: #e8e0d2;
-          background: transparent;
+          border: 1px solid rgba(96,165,250,0.22);
+          color: #dbe7ff;
+          background: rgba(255,255,255,0.03);
         }
         .btn-solid {
-          background: #f2ebe0;
-          color: #12100e;
+          background: linear-gradient(135deg, #3b82f6, #2563eb);
+          color: #fff;
+          box-shadow: 0 8px 20px rgba(37,99,235,0.3);
         }
         .legal-main {
           max-width: 980px;
@@ -188,8 +244,9 @@ export default function LegalPage() {
           font-size: 12px;
           letter-spacing: 0.14em;
           text-transform: uppercase;
-          color: #9a9080;
+          color: #60a5fa;
           margin-bottom: 16px;
+          font-weight: 600;
         }
         .legal-title {
           font-size: clamp(2.4rem, 6vw, 3.6rem);
@@ -197,43 +254,49 @@ export default function LegalPage() {
           font-weight: 650;
           letter-spacing: -0.03em;
           margin-bottom: 16px;
-          color: #f7f1e6;
+          color: #f4f7ff;
         }
         .legal-intro {
-          max-width: 420px;
-          color: #b7aea0;
+          max-width: 440px;
+          color: #9aacc8;
           line-height: 1.6;
           font-size: 15px;
           margin-bottom: 28px;
         }
         .legal-shell {
           border-radius: 18px;
-          border: 1px solid rgba(242,235,224,0.08);
-          background: rgba(18,16,14,0.9);
+          border: 1px solid rgba(96,165,250,0.16);
+          background: rgba(10, 16, 32, 0.88);
+          backdrop-filter: blur(16px);
+          -webkit-backdrop-filter: blur(16px);
           overflow: hidden;
+          box-shadow: 0 20px 50px rgba(0,0,0,0.35);
         }
         .legal-tabs {
           display: flex;
           gap: 4px;
           padding: 10px 12px 0;
-          border-bottom: 1px solid rgba(242,235,224,0.08);
+          border-bottom: 1px solid rgba(96,165,250,0.12);
           overflow-x: auto;
         }
         .legal-tab {
           appearance: none;
           border: none;
           background: transparent;
-          color: #9a9080;
+          color: #6b7f9e;
           font: inherit;
           font-size: 13.5px;
           padding: 12px 14px;
           cursor: pointer;
           border-bottom: 2px solid transparent;
           white-space: nowrap;
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
         }
         .legal-tab.active {
-          color: #f2ebe0;
-          border-bottom-color: #f2ebe0;
+          color: #e0ecff;
+          border-bottom-color: #3b82f6;
         }
         .legal-body {
           display: grid;
@@ -242,13 +305,13 @@ export default function LegalPage() {
         }
         .legal-side {
           padding: 16px 12px;
-          border-right: 1px solid rgba(242,235,224,0.07);
+          border-right: 1px solid rgba(96,165,250,0.1);
         }
         .side-label {
           font-size: 11px;
           letter-spacing: 0.12em;
           text-transform: uppercase;
-          color: #7d7468;
+          color: #6b7f9e;
           padding: 6px 10px 10px;
         }
         .side-item {
@@ -257,7 +320,7 @@ export default function LegalPage() {
           appearance: none;
           border: none;
           background: transparent;
-          color: #a89f8c;
+          color: #8fa3c2;
           font: inherit;
           font-size: 13px;
           padding: 10px 12px;
@@ -266,13 +329,12 @@ export default function LegalPage() {
           line-height: 1.35;
         }
         .side-item.active {
-          background: rgba(242,235,224,0.08);
-          color: #f2ebe0;
+          background: rgba(59,130,246,0.14);
+          color: #e0ecff;
+          box-shadow: inset 0 0 0 1px rgba(96,165,250,0.2);
         }
-        .side-item:hover { color: #f2ebe0; }
-        .legal-content {
-          padding: 22px 22px 32px;
-        }
+        .side-item:hover { color: #e0ecff; }
+        .legal-content { padding: 22px 22px 32px; }
         .content-head {
           display: flex;
           justify-content: space-between;
@@ -285,23 +347,20 @@ export default function LegalPage() {
           font-size: 1.8rem;
           font-weight: 650;
           letter-spacing: -0.02em;
-          color: #f7f1e6;
+          color: #f4f7ff;
         }
-        .updated {
-          font-size: 12px;
-          color: #7d7468;
-        }
+        .updated { font-size: 12px; color: #6b7f9e; }
         .legal-content h3 {
           font-size: 1.05rem;
           font-weight: 650;
           margin: 26px 0 10px;
-          color: #f2ebe0;
+          color: #e0ecff;
           scroll-margin-top: 20px;
         }
         .legal-content p, .legal-content li {
           font-size: 14.5px;
           line-height: 1.65;
-          color: #b7aea0;
+          color: #9aacc8;
         }
         .legal-content ul {
           padding-left: 18px;
@@ -312,8 +371,8 @@ export default function LegalPage() {
         .card {
           margin-top: 12px;
           border-radius: 14px;
-          border: 1px solid rgba(242,235,224,0.08);
-          background: rgba(12,11,10,0.7);
+          border: 1px solid rgba(96,165,250,0.14);
+          background: rgba(8, 12, 24, 0.75);
           overflow: hidden;
         }
         .card-title {
@@ -321,31 +380,28 @@ export default function LegalPage() {
           font-size: 11px;
           letter-spacing: 0.1em;
           text-transform: uppercase;
-          color: #9a9080;
-          border-bottom: 1px solid rgba(242,235,224,0.07);
+          color: #6b7f9e;
+          border-bottom: 1px solid rgba(96,165,250,0.1);
         }
         .row {
           display: grid;
           grid-template-columns: 140px 1fr;
           gap: 12px;
           padding: 12px 14px;
-          border-top: 1px solid rgba(242,235,224,0.05);
+          border-top: 1px solid rgba(96,165,250,0.07);
           font-size: 13.5px;
           line-height: 1.5;
         }
         .row:first-of-type { border-top: none; }
-        .row .k { color: #7d7468; font-weight: 600; }
-        .row .v { color: #e8e0d2; white-space: pre-line; }
-        .row a { color: #e8e0d2; }
-        .legal-note {
-          margin-top: 22px;
-          font-size: 12px;
-          color: #7d7468;
-        }
-        .legal-note a { color: #b7aea0; }
+        .row .k { color: #6b7f9e; font-weight: 600; }
+        .row .v { color: #e0ecff; white-space: pre-line; }
+        .row a { color: #93c5fd; text-decoration: none; }
+        .row a:hover { text-decoration: underline; }
+        .legal-note { margin-top: 22px; font-size: 12px; color: #6b7f9e; }
+        .legal-note a { color: #93c5fd; }
         @media (max-width: 800px) {
           .legal-body { grid-template-columns: 1fr; }
-          .legal-side { border-right: none; border-bottom: 1px solid rgba(242,235,224,0.07); }
+          .legal-side { border-right: none; border-bottom: 1px solid rgba(96,165,250,0.1); }
           .row { grid-template-columns: 1fr; gap: 4px; }
         }
       `}</style>
@@ -367,253 +423,208 @@ function Card({ title, rows }: { title: string; rows: [string, React.ReactNode][
   );
 }
 
-function Impressum() {
+function Imprint() {
   return (
     <>
       <div className="content-head">
-        <h2>Impressum</h2>
-        <span className="updated">⏱ Zuletzt aktualisiert: 13. Dezember 2026</span>
+        <h2>Imprint</h2>
+        <span className="updated">Last updated: 13 December 2026</span>
       </div>
 
-      <h3 id="anbieter">Angaben zum Diensteanbieter</h3>
+      <h3 id="provider">Service provider</h3>
       <Card
-        title="Kontaktkanäle / Channels"
+        title="Contact channels"
         rows={[
-          ["Anbieter", "Justin Scheer · NetBerg Host"],
-          [
-            "Status",
-            "Privatprojekt / natürliche Person\nkein angemeldetes Gewerbe, kein Handelsregistereintrag",
-          ],
-          ["Adresse", "Op der Haaptstroos 31\n9198 Ell\nLuxemburg"],
-          ["E-Mail", <a key="m" href="mailto:netberghost@gmail.com">netberghost@gmail.com</a>],
-          ["Telefon", <a key="t" href="tel:+352621399411">+352 621 399 411</a>],
-          [
-            "Discord",
-            <a key="d" href="https://discord.gg/pQcPuvV7RV" target="_blank" rel="noreferrer">
-              discord.gg/pQcPuvV7RV
-            </a>,
-          ],
-          [
-            "Website",
-            <a key="w" href="https://www.netberg-host.de/" target="_blank" rel="noreferrer">
-              www.netberg-host.de
-            </a>,
-          ],
+          ["Provider", "Justin Scheer · NetBerg Host"],
+          ["Status", "Private project / natural person\nNo registered business, no commercial register entry"],
+          ["Address", "Op der Haaptstroos 31\n9198 Ell\nLuxembourg"],
+          ["Email", <a key="m" href="mailto:netberghost@gmail.com">netberghost@gmail.com</a>],
+          ["Phone", <a key="t" href="tel:+352621399411">+352 621 399 411</a>],
+          ["Discord", <a key="d" href="https://discord.gg/pQcPuvV7RV" target="_blank" rel="noreferrer">discord.gg/pQcPuvV7RV</a>],
+          ["Website", <a key="w" href="https://www.netberg-host.de/" target="_blank" rel="noreferrer">www.netberg-host.de</a>],
         ]}
       />
-      <p style={{ marginTop: 12 }}>
-        Es liegt keine Umsatzsteuer-ID vor. Sitz des Anbieters ist Luxemburg.
-      </p>
+      <p style={{ marginTop: 12 }}>No VAT ID is available. The provider is established in Luxembourg.</p>
 
-      <h3 id="dsa">Zentrale Kontaktstelle nach dem Digital Services Act (DSA)</h3>
+      <h3 id="dsa">DSA contact point</h3>
       <p>
-        Zentrale Kontaktstelle für Behörden und Nutzer gemäß Art. 11 und Art. 12 der Verordnung (EU)
+        Central contact point for authorities and users under Art. 11 and Art. 12 of Regulation (EU)
         2022/2065 (Digital Services Act – DSA):
       </p>
       <Card
-        title="Kontaktkanäle / Channels"
+        title="Contact channels"
         rows={[
-          ["E-Mail", <a key="m2" href="mailto:netberghost@gmail.com">netberghost@gmail.com</a>],
-          [
-            "Discord",
-            <a key="d2" href="https://discord.gg/pQcPuvV7RV" target="_blank" rel="noreferrer">
-              Support / Tickets
-            </a>,
-          ],
-          ["Sprachen", "Deutsch, Englisch"],
+          ["Email", <a key="m2" href="mailto:netberghost@gmail.com">netberghost@gmail.com</a>],
+          ["Discord", <a key="d2" href="https://discord.gg/pQcPuvV7RV" target="_blank" rel="noreferrer">Support / Tickets</a>],
+          ["Languages", "German, English"],
         ]}
       />
       <p style={{ marginTop: 12 }}>
-        Anfragen zu rechtswidrigen Inhalten, behördliche Anfragen und sonstige DSA-bezogene
-        Mitteilungen können an diese Kontaktstelle gerichtet werden.
+        Reports about unlawful content, authority requests and other DSA-related notices can be sent
+        to this contact point.
       </p>
 
-      <h3 id="inhalt">Verantwortlich für den Inhalt</h3>
+      <h3 id="content">Responsible for content</h3>
       <Card
-        title="Postanschrift / Postal"
+        title="Postal address"
         rows={[
           ["Name", "Justin Scheer"],
-          ["Adresse", "Op der Haaptstroos 31\n9198 Ell\nLuxemburg"],
+          ["Address", "Op der Haaptstroos 31\n9198 Ell\nLuxembourg"],
         ]}
       />
 
-      <h3 id="streit">Verbraucherstreitbeilegung</h3>
+      <h3 id="dispute">Consumer dispute resolution</h3>
       <p>
-        Die Europäische Kommission stellt eine Plattform zur Online-Streitbeilegung (OS/ODR) bereit:{" "}
+        The European Commission provides a platform for online dispute resolution (ODR):{" "}
         <a href="https://ec.europa.eu/consumers/odr/" target="_blank" rel="noreferrer">
           https://ec.europa.eu/consumers/odr/
         </a>
       </p>
       <p style={{ marginTop: 10 }}>
-        Wir sind nicht verpflichtet und nicht bereit, an Streitbeilegungsverfahren vor einer
-        Verbraucherschlichtungsstelle teilzunehmen.
+        We are neither obliged nor willing to participate in dispute resolution proceedings before a
+        consumer arbitration board.
       </p>
 
-      <h3 id="haftung">Haftungsausschluss</h3>
+      <h3 id="disclaimer">Disclaimer</h3>
       <p>
-        <strong style={{ color: "#f2ebe0" }}>Haftung für Inhalte:</strong> Als Anbieter sind wir für
-        eigene Inhalte auf diesen Seiten nach den allgemeinen Gesetzen verantwortlich. Für fremde
-        Informationen, die Nutzer speichern oder übermitteln (z. B. Präsentationen), gelten die
-        gesetzlichen Regelungen. Sobald uns konkrete Rechtsverletzungen bekannt werden, entfernen wir
-        entsprechende Inhalte bzw. sperren den Zugang, soweit technisch und rechtlich möglich und
-        zumutbar.
+        <strong style={{ color: "#e0ecff" }}>Content:</strong> As provider we are responsible for our
+        own content on these pages under general law. For information stored or transmitted by users
+        (e.g. presentations), statutory rules apply. When we become aware of concrete legal
+        violations, we remove or restrict access to such content where technically and legally
+        possible and reasonable.
       </p>
       <p style={{ marginTop: 10 }}>
-        <strong style={{ color: "#f2ebe0" }}>Haftung für Links:</strong> Unsere Seiten können Links zu
-        externen Websites Dritter enthalten. Auf deren Inhalte haben wir keinen Einfluss. Für die
-        Inhalte der verlinkten Seiten ist stets der jeweilige Anbieter verantwortlich.
+        <strong style={{ color: "#e0ecff" }}>Links:</strong> These pages may contain links to
+        third-party websites. We have no influence on their content. Responsibility always lies with
+        the respective provider.
       </p>
       <p style={{ marginTop: 10 }}>
-        <strong style={{ color: "#f2ebe0" }}>Urheberrecht:</strong> Die vom Anbieter erstellten Inhalte
-        und Werke unterliegen dem Urheberrecht. Vervielfältigung, Bearbeitung und Verbreitung
-        außerhalb der gesetzlichen Schranken bedürfen der schriftlichen Zustimmung des Anbieters.
+        <strong style={{ color: "#e0ecff" }}>Copyright:</strong> Content and works created by the
+        provider are protected by copyright. Reproduction, adaptation and distribution beyond
+        statutory limits require the written consent of the provider.
       </p>
     </>
   );
 }
 
-function Datenschutz() {
+function Privacy() {
   return (
     <>
       <div className="content-head">
-        <h2>Datenschutz</h2>
-        <span className="updated">⏱ Zuletzt aktualisiert: 13. Dezember 2026</span>
+        <h2>Privacy</h2>
+        <span className="updated">Last updated: 13 December 2026</span>
       </div>
 
-      <h3 id="verantwortlicher">1. Verantwortlicher</h3>
+      <h3 id="controller">1. Controller</h3>
       <Card
-        title="Verantwortliche Stelle"
+        title="Controller"
         rows={[
           ["Name", "Justin Scheer · NetBerg Host"],
-          ["Status", "Privatprojekt / natürliche Person"],
-          ["Adresse", "Op der Haaptstroos 31, 9198 Ell, Luxemburg"],
-          ["E-Mail", <a key="m" href="mailto:netberghost@gmail.com">netberghost@gmail.com</a>],
-          ["Telefon", <a key="t" href="tel:+352621399411">+352 621 399 411</a>],
+          ["Status", "Private project / natural person"],
+          ["Address", "Op der Haaptstroos 31, 9198 Ell, Luxembourg"],
+          ["Email", <a key="m" href="mailto:netberghost@gmail.com">netberghost@gmail.com</a>],
+          ["Phone", <a key="t" href="tel:+352621399411">+352 621 399 411</a>],
         ]}
       />
 
-      <h3 id="daten">2. Welche Daten wir verarbeiten</h3>
+      <h3 id="data">2. Data we process</h3>
       <ul>
-        <li>
-          <strong>Kontodaten:</strong> E-Mail, Name, Passwort-Hash
-        </li>
-        <li>
-          <strong>Präsentationen:</strong> Titel, Folieninhalte, Notizen, Themes und zugehörige Daten
-          im Konto
-        </li>
-        <li>
-          <strong>Technische Logs:</strong> Login-Zeitpunkte, IP-Adresse, grundlegende Anfragedaten
-          zur Sicherheit und zum Betrieb
-        </li>
-        <li>
-          <strong>Präferenzen:</strong> Session- und UI-Daten lokal im Browser (z. B. Sprache)
-        </li>
+        <li><strong>Account data:</strong> email, name, password hash</li>
+        <li><strong>Presentations:</strong> titles, slide content, notes, themes and related account data</li>
+        <li><strong>Technical logs:</strong> login times, IP address, basic request data for security and operation</li>
+        <li><strong>Preferences:</strong> session and UI data stored locally in the browser (e.g. language)</li>
       </ul>
 
-      <h3 id="zwecke">3. Zwecke und Rechtsgrundlagen</h3>
+      <h3 id="purposes">3. Purposes and legal bases</h3>
       <p>
-        Die Verarbeitung erfolgt zur Bereitstellung von GlassDeck (Konto, Editor, Cloud-Speicherung,
-        Präsentationsfunktionen), zur Sicherheit des Systems und zur Kommunikation mit dir.
+        Processing is carried out to provide GlassDeck (accounts, editor, cloud storage, presentation
+        features), to keep the service secure, and to communicate with you.
       </p>
       <p style={{ marginTop: 10 }}>
-        Rechtsgrundlagen sind insbesondere Art. 6 Abs. 1 lit. b DSGVO (Vertrag / vorvertragliche
-        Maßnahmen) und Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an sicherem Betrieb).
+        Legal bases are in particular Art. 6(1)(b) GDPR (contract / pre-contractual steps) and Art.
+        6(1)(f) GDPR (legitimate interest in secure operation).
       </p>
 
-      <h3 id="dienste">4. Eingebundene Dienste / Auftragsverarbeiter</h3>
+      <h3 id="processors">4. Processors / services</h3>
       <ul>
-        <li>
-          <strong>Vercel Inc.</strong> – Hosting und Auslieferung der Website. Rechtsgrundlage: Art.
-          6 Abs. 1 lit. f DSGVO.
-        </li>
-        <li>
-          <strong>Supabase</strong> – Authentifizierung und Datenbank für Konten und Präsentationen,
-          soweit eingesetzt.
-        </li>
-        <li>
-          <strong>Google Fonts</strong> – Schrift Inter; beim Aufruf kann Google die IP verarbeiten.
-          Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO.
-        </li>
+        <li><strong>Vercel Inc.</strong> – hosting and delivery of the website. Legal basis: Art. 6(1)(f) GDPR.</li>
+        <li><strong>Supabase</strong> – authentication and database for accounts and presentations, where used.</li>
+        <li><strong>Google Fonts</strong> – Inter typeface; Google may process the IP address when fonts are loaded. Legal basis: Art. 6(1)(f) GDPR.</li>
       </ul>
-      <p style={{ marginTop: 10 }}>
-        Es werden keine Tracking- oder Analyse-Dienste zu Werbezwecken eingesetzt.
+      <p style={{ marginTop: 10 }}>No advertising trackers or analytics for marketing purposes are used.</p>
+
+      <h3 id="retention">5. Storage period</h3>
+      <p>
+        Account and presentation data are stored while your account is active. Support messages and
+        logs are kept only as long as needed for support and security. Statutory retention duties
+        remain unaffected.
       </p>
 
-      <h3 id="speicher">5. Speicherdauer</h3>
+      <h3 id="rights">6. Your rights</h3>
       <p>
-        Kontodaten und Präsentationsdaten werden gespeichert, solange dein Account aktiv ist.
-        Support-Anfragen und Logs werden nur so lange aufbewahrt, wie es für Support und Sicherheit
-        erforderlich ist. Gesetzliche Aufbewahrungspflichten bleiben unberührt.
-      </p>
-
-      <h3 id="rechte">6. Deine Rechte</h3>
-      <p>
-        Du hast unter den gesetzlichen Voraussetzungen Rechte auf Auskunft, Berichtigung, Löschung,
-        Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch. Beschwerden kannst du
-        bei einer Aufsichtsbehörde einreichen (in Luxemburg u. a. die CNPD).
+        Under applicable law you may have rights of access, rectification, erasure, restriction, data
+        portability and objection. You may lodge a complaint with a supervisory authority (in
+        Luxembourg, among others, the CNPD).
       </p>
       <p style={{ marginTop: 10 }}>
-        Anfragen an{" "}
-        <a href="mailto:netberghost@gmail.com">netberghost@gmail.com</a> oder per Ticket auf Discord.
+        Requests: <a href="mailto:netberghost@gmail.com">netberghost@gmail.com</a> or via Discord support.
       </p>
     </>
   );
 }
 
-function Agb() {
+function Terms() {
   return (
     <>
       <div className="content-head">
-        <h2>AGB</h2>
-        <span className="updated">⏱ Zuletzt aktualisiert: 13. Dezember 2026</span>
+        <h2>Terms of use</h2>
+        <span className="updated">Last updated: 13 December 2026</span>
       </div>
 
-      <h3 id="geltung">1. Geltungsbereich</h3>
+      <h3 id="scope">1. Scope</h3>
       <p>
-        Diese AGB gelten für die Nutzung von GlassDeck (Anbieter: Justin Scheer, NetBerg Host –
-        Privatprojekt / natürliche Person, Op der Haaptstroos 31, 9198 Ell, Luxemburg, E-Mail:{" "}
-        <a href="mailto:netberghost@gmail.com">netberghost@gmail.com</a>). Mit der Registrierung bzw.
-        Nutzung akzeptierst du diese Bedingungen.
+        These terms apply to the use of GlassDeck (provider: Justin Scheer, NetBerg Host – private
+        project / natural person, Op der Haaptstroos 31, 9198 Ell, Luxembourg, email:{" "}
+        <a href="mailto:netberghost@gmail.com">netberghost@gmail.com</a>). By registering or using the
+        service you accept these terms.
       </p>
 
-      <h3 id="leistung">2. Leistung</h3>
+      <h3 id="service">2. Service</h3>
       <p>
-        GlassDeck stellt nach Verfügbarkeit ein webbasiertes Werkzeug zum Erstellen und Präsentieren
-        von Folien bereit, einschließlich optionaler Cloud-Speicherung. Es besteht kein Anspruch auf
-        ununterbrochene Verfügbarkeit, bestimmte Funktionen oder dauerhaften Bestand des Angebots.
-        Das Angebot kann jederzeit geändert oder eingestellt werden.
+        GlassDeck provides, subject to availability, a web-based tool to create and present slides,
+        including optional cloud storage. There is no claim to uninterrupted availability, specific
+        features, or permanent continuation of the offer. The service may be changed or discontinued
+        at any time.
       </p>
 
-      <h3 id="pflichten">3. Pflichten der Nutzer</h3>
+      <h3 id="duties">3. User duties</h3>
       <p>
-        Du bist für deine Zugangsdaten und die Inhalte deiner Präsentationen selbst verantwortlich.
-        Passwörter sind geheim zu halten. Rechtswidrige, belästigende oder die Infrastruktur
-        übermäßig belastende Nutzung ist untersagt.
+        You are responsible for your credentials and for the content of your presentations. Passwords
+        must be kept secret. Unlawful, harassing, or infrastructure-abusive use is prohibited.
       </p>
 
-      <h3 id="verbot">4. Verbotene Nutzung</h3>
+      <h3 id="prohibited">4. Prohibited use</h3>
       <p>
-        Untersagt sind insbesondere rechtswidrige Inhalte, Malware, Angriffe auf Dritte, Spam sowie
-        die Umgehung von Sicherheitsmechanismen. Bei Verstößen können Accounts und Inhalte gesperrt
-        oder gelöscht werden.
+        Prohibited in particular: unlawful content, malware, attacks on third parties, spam, and
+        circumvention of security mechanisms. In case of violations, accounts and content may be
+        blocked or deleted.
       </p>
 
-      <h3 id="agb-haftung">5. Haftung</h3>
+      <h3 id="liability">5. Liability</h3>
       <p>
-        Soweit der Dienst unentgeltlich erbracht wird, ist die Haftung – soweit gesetzlich zulässig –
-        auf Vorsatz und grobe Fahrlässigkeit beschränkt. Für Datenverlust, Ausfälle oder Schäden
-        durch Nutzerinhalte übernehmen wir keine Haftung, soweit nicht zwingend gesetzlich anders
-        vorgeschrieben.
+        Where the service is provided free of charge, liability is limited — to the extent permitted
+        by law — to intent and gross negligence. We accept no liability for data loss, outages, or
+        damage caused by user content, unless mandatory law provides otherwise.
       </p>
 
-      <h3 id="agb-streit">6. Streitbeilegung</h3>
+      <h3 id="odr">6. Dispute resolution</h3>
       <p>
-        Die EU-Kommission stellt eine Plattform zur Online-Streitbeilegung bereit:{" "}
+        The EU Commission provides an online dispute resolution platform:{" "}
         <a href="https://ec.europa.eu/consumers/odr/" target="_blank" rel="noreferrer">
           https://ec.europa.eu/consumers/odr/
         </a>
-        . Wir sind nicht verpflichtet und nicht bereit, an Streitbeilegungsverfahren vor einer
-        Verbraucherschlichtungsstelle teilzunehmen.
+        . We are neither obliged nor willing to participate in dispute resolution before a consumer
+        arbitration board.
       </p>
     </>
   );
