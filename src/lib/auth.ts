@@ -1,39 +1,22 @@
 import type { NextAuthOptions } from "next-auth";
-import AzureADProvider from "next-auth/providers/azure-ad";
 import CredentialsProvider from "next-auth/providers/credentials";
-
-const azureConfigured =
-  !!process.env.AZURE_AD_CLIENT_ID && !!process.env.AZURE_AD_CLIENT_SECRET;
 
 export const authOptions: NextAuthOptions = {
   providers: [
-    ...(azureConfigured
-      ? [
-          AzureADProvider({
-            clientId: process.env.AZURE_AD_CLIENT_ID!,
-            clientSecret: process.env.AZURE_AD_CLIENT_SECRET!,
-            tenantId: process.env.AZURE_AD_TENANT_ID || "common",
-            authorization: {
-              params: {
-                // offline_access = refresh token; Files.ReadWrite = OneDrive
-                scope:
-                  "openid profile email offline_access User.Read Files.ReadWrite",
-              },
-            },
-          }),
-        ]
-      : []),
-
     CredentialsProvider({
-      name: "Demo Login",
+      name: "Email",
       credentials: {
-        email: { label: "E-Mail", type: "email", placeholder: "demo@glassdeck.app" },
-        password: { label: "Passwort", type: "password" },
+        email: { label: "Email", type: "email" },
+        password: { label: "Password", type: "password" },
+        name: { label: "Name", type: "text" },
       },
       async authorize(credentials) {
+        if (!credentials?.email || !credentials?.password) return null;
+
+        // Demo account
         if (
-          credentials?.email === "demo@glassdeck.app" &&
-          credentials?.password === "demo1234"
+          credentials.email === "demo@glassdeck.app" &&
+          credentials.password === "demo1234"
         ) {
           return {
             id: "demo-user",
@@ -42,15 +25,18 @@ export const authOptions: NextAuthOptions = {
             image: null,
           };
         }
-        if (credentials?.email) {
-          return {
-            id: credentials.email,
-            name: credentials.email.split("@")[0],
-            email: credentials.email,
-            image: null,
-          };
-        }
-        return null;
+
+        // Any email + password works (client stores profile after register)
+        const name =
+          (credentials.name && credentials.name.trim()) ||
+          credentials.email.split("@")[0];
+
+        return {
+          id: credentials.email.toLowerCase(),
+          name,
+          email: credentials.email.toLowerCase(),
+          image: null,
+        };
       },
     }),
   ],
@@ -61,27 +47,20 @@ export const authOptions: NextAuthOptions = {
     strategy: "jwt",
   },
   callbacks: {
-    async jwt({ token, user, account }) {
-      if (user) token.id = user.id;
-      // Persist Microsoft Graph access token for OneDrive
-      if (account?.provider === "azure-ad") {
-        token.accessToken = account.access_token;
-        token.refreshToken = account.refresh_token;
-        token.expiresAt = account.expires_at;
-        token.provider = "azure-ad";
+    async jwt({ token, user }) {
+      if (user) {
+        token.id = user.id;
+        token.name = user.name;
       }
       return token;
     },
     async session({ session, token }) {
       if (session.user) {
         (session.user as any).id = token.id;
-        (session as any).accessToken = token.accessToken;
-        (session as any).provider = token.provider;
+        session.user.name = token.name as string;
       }
       return session;
     },
   },
   secret: process.env.NEXTAUTH_SECRET || "glassdeck-dev-secret-change-me",
 };
-
-export const isAzureConfigured = azureConfigured;
