@@ -6,8 +6,13 @@ import { useEffect, useState, useCallback, useRef, Suspense } from "react";
 import { v4 as uuid } from "uuid";
 import { Slide, Presentation } from "@/lib/types";
 import {
-  loadPresentationsLocal, createPresentation, getPresentation, upsertPresentation,
-  deletePresentation, syncFromCloud,
+  loadPresentationsLocal,
+  createPresentation,
+  getPresentation,
+  upsertPresentation,
+  deletePresentation,
+  syncFromCloud,
+  setActiveUser,
 } from "@/lib/storage";
 import { downloadGlassDeckFile, parseGlassDeckImport } from "@/lib/gd-client";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
@@ -40,6 +45,11 @@ function AppContent() {
   const searchParams = useSearchParams();
   const presId = searchParams.get("id");
 
+  const userId =
+    (session?.user as { id?: string } | undefined)?.id ||
+    session?.user?.email ||
+    null;
+
   const [view, setView] = useState<"dashboard" | "editor">("dashboard");
   const [presentations, setPresentations] = useState<Presentation[]>([]);
   const [pres, setPres] = useState<Presentation | null>(null);
@@ -70,31 +80,45 @@ function AppContent() {
   useEffect(() => { setLocale(detectLocale()); }, []);
   useEffect(() => { if (status === "unauthenticated") router.replace("/login"); }, [status, router]);
 
+  // Bind local storage to this user so accounts never share decks in the browser
+  useEffect(() => {
+    if (status !== "authenticated") return;
+    setActiveUser(userId);
+  }, [status, userId]);
+
   const refreshList = useCallback(async () => {
     const { cloud, presentations: list } = await syncFromCloud();
     setCloudOn(cloud);
-    setPresentations(list.length ? list : loadPresentationsLocal());
+    setPresentations(list);
   }, []);
 
   useEffect(() => {
-    if (status !== "authenticated") return;
+    if (status !== "authenticated" || !userId) return;
+    setActiveUser(userId);
     (async () => {
       await refreshList();
       if (presId) {
-        const p = getPresentation(presId);
+        // Prefer cloud-synced local cache for this user only
+        let p = getPresentation(presId);
+        if (!p) {
+          await refreshList();
+          p = getPresentation(presId);
+        }
         if (p) {
           setPres(p);
           setView("editor");
           setCurrentIndex(0);
           loadedIndexRef.current = -1;
           if (p.themeId) setThemeId(p.themeId);
-        } else router.replace("/app");
+        } else {
+          router.replace("/app");
+        }
       } else {
         setView("dashboard");
         setPres(null);
       }
     })();
-  }, [status, presId, router, refreshList]);
+  }, [status, userId, presId, router, refreshList]);
 
   const toast = useCallback((msg: string) => {
     setToastMsg(msg);
@@ -217,6 +241,7 @@ function AppContent() {
         const imported: Presentation = {
           id: uuid(), title: src.title || "Imported", slides: src.slides,
           updatedAt: new Date().toISOString(), themeId: src.themeId,
+          ownerId: userId || undefined,
         };
         upsertPresentation(imported);
         refreshList();
