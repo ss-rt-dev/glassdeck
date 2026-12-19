@@ -21,7 +21,7 @@ export function getPresentation(id: string): Presentation | null {
   return loadPresentations().find((p) => p.id === id) || null;
 }
 
-export function createPresentation(title = "Unbenannte Präsentation"): Presentation {
+export function createPresentation(title = "Untitled presentation"): Presentation {
   const pres: Presentation = {
     id: uuid(),
     title,
@@ -40,7 +40,7 @@ export function duplicatePresentation(id: string): Presentation | null {
   const copy: Presentation = {
     ...JSON.parse(JSON.stringify(src)),
     id: uuid(),
-    title: `${src.title || "Unbenannt"} (Kopie)`,
+    title: `${src.title || "Untitled"} (Copy)`,
     updatedAt: new Date().toISOString(),
   };
   const list = loadPresentations();

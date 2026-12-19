@@ -42,9 +42,9 @@ export interface Presentation {
 export const defaultSlides: Slide[] = [
   {
     id: "1",
-    title: "Willkommen",
-    body: "Klicke hier, um Text zu bearbeiten.\n\n• Folien, Themes, Übergänge, Animationen\n• Bilder, Formen, Diagramme\n• Drucken / PDF, JSON Import & Export",
-    notes: "Begrüßung – kurz halten",
+    title: "Welcome",
+    body: "Click to edit text.\n\n• Slides, themes, transitions, animations\n• Images and notes\n• Present in the browser — no download",
+    notes: "Keep the intro short",
     layout: "content",
     image: null,
     shapes: [],
@@ -54,8 +54,8 @@ export const defaultSlides: Slide[] = [
   },
   {
     id: "2",
-    title: "Inhalte",
-    body: "Start · Einfügen · Entwurf · Übergänge · Animationen",
+    title: "What you can do",
+    body: "Home · Insert · Design · Transitions · Animations\n\nOpen a link. Present. Slides that stick.",
     notes: "",
     layout: "content",
     image: null,

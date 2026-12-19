@@ -4,14 +4,15 @@ import Providers from "@/components/Providers";
 
 export const metadata: Metadata = {
   title: "GlassDeck – Web Presentations",
-  description: "Moderne Web-Präsentationen mit Glassmorphism. Läuft auf Vercel.",
+  description:
+    "Modern web presentations with a glass look. Open a link and present in the browser — no download.",
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,
-  themeColor: "#050505",
+  themeColor: "#0f1115",
 };
 
 export default function RootLayout({
@@ -20,7 +21,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="de">
+    <html lang="en">
       <body>
         <div className="bg-layer" />
         <Providers>{children}</Providers>
