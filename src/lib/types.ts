@@ -5,6 +5,11 @@ export interface Slide {
   notes: string;
   layout: "title" | "content" | "section" | "blank" | "two-column" | "chart";
   image: string | null;
+  /** Image position/size as % of slide box (0–100). */
+  imageX?: number;
+  imageY?: number;
+  imageW?: number;
+  imageH?: number;
   shapes: Shape[];
   transition?: string;
   animation?: string;
