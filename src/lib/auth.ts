@@ -2,27 +2,38 @@ import type { NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import { getSupabaseAnon, getSupabaseAdmin } from "@/lib/supabase";
 
+const GDID_DOMAIN = "gdid.glassdeck.local";
+const LEGACY_IAM_DOMAIN = "iam.glassdeck.local";
+
+function isGdidSource(source: string) {
+  return source === "gdid" || source === "iam";
+}
+
 export const authOptions: NextAuthOptions = {
   providers: [
     CredentialsProvider({
       id: "credentials",
-      name: "Email",
+      name: "GlassDeckID",
       credentials: {
-        email: { label: "Email", type: "email" },
+        email: { label: "Email or username", type: "text" },
         password: { label: "Password", type: "password" },
         name: { label: "Name", type: "text" },
-        portal: { label: "Portal", type: "text" }, // "iam" | "app"
+        portal: { label: "Portal", type: "text" }, // "gdid" | "app"
       },
       async authorize(credentials) {
         if (!credentials?.email || !credentials?.password) return null;
 
-        let email = credentials.email.trim().toLowerCase();
+        const raw = credentials.email.trim().toLowerCase();
         const password = credentials.password;
         const portal = (credentials.portal || "app").toLowerCase();
 
-        // IAM portal: allow username without @ → map to IAM email domain
-        if (portal === "iam" && !email.includes("@")) {
-          email = `${email}@iam.glassdeck.local`;
+        const candidates: string[] = [];
+        if (raw.includes("@")) {
+          candidates.push(raw);
+        } else {
+          // GDID username → internal emails
+          candidates.push(`${raw}@${GDID_DOMAIN}`);
+          candidates.push(`${raw}@${LEGACY_IAM_DOMAIN}`);
         }
 
         const supabase = getSupabaseAnon();
@@ -31,29 +42,29 @@ export const authOptions: NextAuthOptions = {
           return null;
         }
 
-        const { data, error } = await supabase.auth.signInWithPassword({
-          email,
-          password,
-        });
+        let data: { user: { id: string; email?: string | null; user_metadata?: Record<string, unknown> } } | null =
+          null;
 
-        if (error || !data.user) {
-          return null;
+        for (const email of candidates) {
+          const res = await supabase.auth.signInWithPassword({ email, password });
+          if (!res.error && res.data.user) {
+            data = res.data;
+            break;
+          }
         }
+
+        if (!data?.user) return null;
 
         const meta = data.user.user_metadata || {};
         const source =
-          typeof meta.source === "string" ? meta.source : "app";
+          typeof meta.source === "string" ? String(meta.source) : "app";
 
-        // IAM portal only accepts IAM identities
-        if (portal === "iam" && source !== "iam") {
-          return null;
-        }
-        // App login: block pure IAM identities (they use /iam)
-        if (portal === "app" && source === "iam") {
-          return null;
+        // Dedicated GDID portal only accepts GDID identities
+        if (portal === "gdid" || portal === "iam") {
+          if (!isGdidSource(source)) return null;
         }
 
-        // Check ban via admin if available
+        // Ban check
         try {
           const admin = getSupabaseAdmin();
           if (admin) {
@@ -69,20 +80,20 @@ export const authOptions: NextAuthOptions = {
 
         const username =
           (typeof meta.username === "string" && meta.username.trim()) ||
-          email.split("@")[0];
-        const name =
-          source === "iam"
-            ? `IAM · ${username}`
-            : (typeof meta.name === "string" && meta.name.trim()) ||
-              (typeof meta.full_name === "string" && meta.full_name.trim()) ||
-              email.split("@")[0];
+          (data.user.email || raw).split("@")[0];
+
+        const name = isGdidSource(source)
+          ? `GDID · ${username}`
+          : (typeof meta.name === "string" && meta.name.trim()) ||
+            (typeof meta.full_name === "string" && meta.full_name.trim()) ||
+            username;
 
         return {
           id: data.user.id,
           name,
-          email: data.user.email || email,
+          email: data.user.email || candidates[0],
           image: null,
-          identitySource: source,
+          identitySource: isGdidSource(source) ? "gdid" : "app",
           role: typeof meta.role === "string" ? meta.role : "user",
         } as {
           id: string;
@@ -106,10 +117,7 @@ export const authOptions: NextAuthOptions = {
       if (user) {
         token.id = user.id;
         token.name = user.name;
-        const u = user as {
-          identitySource?: string;
-          role?: string;
-        };
+        const u = user as { identitySource?: string; role?: string };
         token.identitySource = u.identitySource || "app";
         token.role = u.role || "user";
       }

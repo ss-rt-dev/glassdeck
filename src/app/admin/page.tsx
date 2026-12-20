@@ -11,7 +11,7 @@ type Stats = {
   time: string;
 };
 
-type IamUser = {
+type DirUser = {
   id: string;
   email?: string;
   name: string;
@@ -23,12 +23,12 @@ type IamUser = {
   source: string;
 };
 
-type NavId = "overview" | "iam" | "app-users" | "presentations" | "settings";
+type NavId = "overview" | "gdid" | "app-users" | "presentations" | "settings";
 
 const NAV: { id: NavId; label: string }[] = [
   { id: "overview", label: "Overview" },
-  { id: "iam", label: "IAM Identities" },
-  { id: "app-users", label: "GlassDeck Users" },
+  { id: "gdid", label: "GlassDeckID (GDID)" },
+  { id: "app-users", label: "App users" },
   { id: "presentations", label: "Presentations" },
   { id: "settings", label: "Settings" },
 ];
@@ -42,7 +42,7 @@ export default function AdminPage() {
   const [loading, setLoading] = useState(false);
   const [stats, setStats] = useState<Stats | null>(null);
   const [nav, setNav] = useState<NavId>("overview");
-  const [users, setUsers] = useState<IamUser[]>([]);
+  const [users, setUsers] = useState<DirUser[]>([]);
   const [usersError, setUsersError] = useState("");
   const [usersLoading, setUsersLoading] = useState(false);
 
@@ -76,7 +76,7 @@ export default function AdminPage() {
     }
   }
 
-  async function loadUsers(source: "iam" | "app") {
+  async function loadUsers(source: "gdid" | "app") {
     setUsersLoading(true);
     setUsersError("");
     try {
@@ -100,7 +100,7 @@ export default function AdminPage() {
 
   useEffect(() => {
     if (!authed) return;
-    if (nav === "iam") loadUsers("iam");
+    if (nav === "gdid") loadUsers("gdid");
     if (nav === "app-users") loadUsers("app");
   }, [authed, nav]);
 
@@ -136,12 +136,12 @@ export default function AdminPage() {
     setUsers([]);
   }
 
-  async function createUser(source: "iam" | "app") {
+  async function createUser(source: "gdid" | "app") {
     setCreateMsg("");
     const body =
-      source === "iam"
+      source === "gdid"
         ? {
-            source: "iam",
+            source: "gdid",
             username: newUsername,
             password: newPassword,
             name: newName,
@@ -186,7 +186,7 @@ export default function AdminPage() {
       alert(data.error || "Action failed");
       return;
     }
-    if (nav === "iam") loadUsers("iam");
+    if (nav === "gdid") loadUsers("gdid");
     if (nav === "app-users") loadUsers("app");
   }
 
@@ -198,7 +198,7 @@ export default function AdminPage() {
       alert(data.error || "Delete failed");
       return;
     }
-    if (nav === "iam") loadUsers("iam");
+    if (nav === "gdid") loadUsers("gdid");
     if (nav === "app-users") loadUsers("app");
     loadStats();
   }
@@ -263,7 +263,7 @@ export default function AdminPage() {
     );
   }
 
-  function renderUserList(source: "iam" | "app") {
+  function renderUserList(source: "gdid" | "app") {
     return (
       <>
         <div
@@ -276,10 +276,10 @@ export default function AdminPage() {
           }}
         >
           <h2 style={{ fontSize: 14, fontWeight: 600, marginBottom: 12 }}>
-            Create {source === "iam" ? "IAM identity" : "GlassDeck user"}
+            Create {source === "gdid" ? "GlassDeckID" : "app user"}
           </h2>
           <div style={{ display: "grid", gap: 10, gridTemplateColumns: "1fr 1fr" }}>
-            {source === "iam" ? (
+            {source === "gdid" ? (
               <input
                 className="form-input"
                 placeholder="Username"
@@ -327,9 +327,10 @@ export default function AdminPage() {
           {createMsg && (
             <p style={{ marginTop: 10, fontSize: 13, color: "#6b7280" }}>{createMsg}</p>
           )}
-          {source === "iam" && (
+          {source === "gdid" && (
             <p style={{ marginTop: 10, fontSize: 12, color: "#9ca3af" }}>
-              IAM login: <Link href="/iam">/iam</Link> · Username only (no email needed)
+              Login: <Link href="/login">/login</Link> with username, or portal{" "}
+              <Link href="/gdid">/gdid</Link>
             </p>
           )}
         </div>
@@ -361,16 +362,13 @@ export default function AdminPage() {
             >
               <div>
                 <div style={{ fontWeight: 600, fontSize: 14 }}>
-                  {source === "iam" ? u.username : u.name}{" "}
+                  {source === "gdid" ? u.username : u.name}{" "}
                   <span style={{ fontSize: 11, color: "#6b7280" }}>{u.role}</span>
                   {u.banned && (
                     <span style={{ fontSize: 11, color: "#c8102e", marginLeft: 6 }}>banned</span>
                   )}
                 </div>
-                <div style={{ fontSize: 12, color: "#6b7280" }}>
-                  {u.email}
-                  {source === "iam" ? " · portal /iam" : ""}
-                </div>
+                <div style={{ fontSize: 12, color: "#6b7280" }}>{u.email}</div>
               </div>
               <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
                 <button
@@ -411,7 +409,6 @@ export default function AdminPage() {
 
   return (
     <div style={{ minHeight: "100vh", display: "flex", background: "#f0f2f5" }}>
-      {/* Left sidebar */}
       <aside
         style={{
           width: 220,
@@ -454,8 +451,8 @@ export default function AdminPage() {
           ))}
         </nav>
         <div style={{ padding: 12, borderTop: "1px solid #1f2937" }}>
-          <Link href="/iam" style={{ display: "block", fontSize: 12, color: "#9ca3af", marginBottom: 8 }}>
-            Open IAM portal →
+          <Link href="/gdid" style={{ display: "block", fontSize: 12, color: "#9ca3af", marginBottom: 8 }}>
+            Open GDID portal →
           </Link>
           <Link href="/app" style={{ display: "block", fontSize: 12, color: "#9ca3af", marginBottom: 8 }}>
             Open app →
@@ -514,22 +511,22 @@ export default function AdminPage() {
           </>
         )}
 
-        {nav === "iam" && (
+        {nav === "gdid" && (
           <>
-            <h1 style={{ fontSize: 22, fontWeight: 700, marginBottom: 4 }}>IAM Identities</h1>
+            <h1 style={{ fontSize: 22, fontWeight: 700, marginBottom: 4 }}>GlassDeckID (GDID)</h1>
             <p style={{ color: "#6b7280", fontSize: 13, marginBottom: 16 }}>
-              Workforce identities — login via <strong>/iam</strong>, display name starts with "IAM · …",
-              lands in the editor.
+              Create identities here. Users sign in on <strong>/login</strong> with their username, or on{" "}
+              <strong>/gdid</strong>. Display name: <strong>GDID · username</strong> → editor.
             </p>
-            {renderUserList("iam")}
+            {renderUserList("gdid")}
           </>
         )}
 
         {nav === "app-users" && (
           <>
-            <h1 style={{ fontSize: 22, fontWeight: 700, marginBottom: 4 }}>GlassDeck Users</h1>
+            <h1 style={{ fontSize: 22, fontWeight: 700, marginBottom: 4 }}>App users</h1>
             <p style={{ color: "#6b7280", fontSize: 13, marginBottom: 16 }}>
-              Consumer accounts from /register and /login (email-based).
+              Email accounts from /register (optional separate from GDID).
             </p>
             {renderUserList("app")}
           </>
@@ -538,11 +535,8 @@ export default function AdminPage() {
         {nav === "presentations" && (
           <>
             <h1 style={{ fontSize: 22, fontWeight: 700, marginBottom: 4 }}>Presentations</h1>
-            <p style={{ color: "#6b7280", fontSize: 13, marginBottom: 16 }}>
+            <p style={{ color: "#6b7280", fontSize: 13 }}>
               Cloud deck count: <strong>{stats?.presentationsCount ?? "—"}</strong>
-            </p>
-            <p style={{ fontSize: 13, color: "#6b7280" }}>
-              Per-user decks live in Supabase (JSONB). Open the app to edit content.
             </p>
           </>
         )}
@@ -550,18 +544,24 @@ export default function AdminPage() {
         {nav === "settings" && (
           <>
             <h1 style={{ fontSize: 22, fontWeight: 700, marginBottom: 4 }}>Settings</h1>
-            <div style={{ background: "#fff", borderRadius: 12, padding: 16, border: "1px solid #e5e7eb", fontSize: 13, lineHeight: 1.7 }}>
+            <div
+              style={{
+                background: "#fff",
+                borderRadius: 12,
+                padding: 16,
+                border: "1px solid #e5e7eb",
+                fontSize: 13,
+                lineHeight: 1.7,
+              }}
+            >
               <p>
-                <strong>Admin portal:</strong> /admin (this page)
+                <strong>Admin:</strong> /admin
               </p>
               <p>
-                <strong>IAM portal:</strong> /iam
+                <strong>GlassDeckID portal:</strong> /gdid
               </p>
               <p>
-                <strong>App login:</strong> /login · <strong>Register:</strong> /register
-              </p>
-              <p style={{ marginTop: 10, color: "#6b7280" }}>
-                Optional env: ADMIN_USERNAME, ADMIN_PASSWORD (overrides built-in admin password).
+                <strong>Login (GDID or email):</strong> /login
               </p>
             </div>
           </>

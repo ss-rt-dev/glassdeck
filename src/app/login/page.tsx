@@ -8,7 +8,7 @@ import { useEffect, useState } from "react";
 export default function LoginPage() {
   const { data: session, status } = useSession();
   const router = useRouter();
-  const [email, setEmail] = useState("");
+  const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -22,8 +22,9 @@ export default function LoginPage() {
     setError("");
     setLoading(true);
 
+    // portal "app" accepts both GlassDeck email accounts and GDID usernames
     const result = await signIn("credentials", {
-      email: email.trim().toLowerCase(),
+      email: identifier.trim(),
       password,
       portal: "app",
       redirect: false,
@@ -32,7 +33,7 @@ export default function LoginPage() {
     setLoading(false);
 
     if (result?.error) {
-      setError("Invalid email or password.");
+      setError("Invalid GlassDeckID, email, or password.");
       return;
     }
 
@@ -41,7 +42,16 @@ export default function LoginPage() {
 
   if (status === "loading") {
     return (
-      <div style={{ display: "flex", height: "100vh", alignItems: "center", justifyContent: "center", position: "relative", zIndex: 1 }}>
+      <div
+        style={{
+          display: "flex",
+          height: "100vh",
+          alignItems: "center",
+          justifyContent: "center",
+          position: "relative",
+          zIndex: 1,
+        }}
+      >
         <p style={{ color: "var(--text-muted)" }}>Loading…</p>
       </div>
     );
@@ -59,9 +69,23 @@ export default function LoginPage() {
         padding: 20,
       }}
     >
-      <div className="glass-strong" style={{ width: "100%", maxWidth: 400, borderRadius: 16, padding: "2rem 1.75rem" }}>
+      <div
+        className="glass-strong"
+        style={{ width: "100%", maxWidth: 400, borderRadius: 16, padding: "2rem 1.75rem" }}
+      >
         <div style={{ textAlign: "center", marginBottom: 24 }}>
-          <Link href="/" style={{ display: "inline-flex", alignItems: "center", gap: 8, color: "inherit", textDecoration: "none", fontWeight: 700, fontSize: 18 }}>
+          <Link
+            href="/"
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 8,
+              color: "inherit",
+              textDecoration: "none",
+              fontWeight: 700,
+              fontSize: 18,
+            }}
+          >
             <svg width="28" height="28" viewBox="0 0 36 36" fill="none">
               <rect x="2" y="2" width="14" height="14" rx="3" fill="#3b82f6" />
               <rect x="20" y="2" width="14" height="14" rx="3" fill="#60a5fa" />
@@ -70,17 +94,55 @@ export default function LoginPage() {
             </svg>
             GlassDeck
           </Link>
-          <p style={{ color: "var(--text-muted)", fontSize: 14, marginTop: 10 }}>Sign in to your account</p>
+          <p style={{ color: "var(--text-muted)", fontSize: 14, marginTop: 10 }}>
+            Sign in with GlassDeckID or email
+          </p>
         </div>
 
         <form onSubmit={onSubmit}>
           <div style={{ marginBottom: "1rem" }}>
-            <label style={{ display: "block", fontSize: "0.8rem", fontWeight: 500, color: "var(--text-muted)", marginBottom: 6 }}>Email</label>
-            <input className="form-input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" required autoComplete="email" />
+            <label
+              style={{
+                display: "block",
+                fontSize: "0.8rem",
+                fontWeight: 500,
+                color: "var(--text-muted)",
+                marginBottom: 6,
+              }}
+            >
+              GlassDeckID or email
+            </label>
+            <input
+              className="form-input"
+              type="text"
+              value={identifier}
+              onChange={(e) => setIdentifier(e.target.value)}
+              placeholder="username or you@example.com"
+              required
+              autoComplete="username"
+            />
           </div>
           <div style={{ marginBottom: "1.25rem" }}>
-            <label style={{ display: "block", fontSize: "0.8rem", fontWeight: 500, color: "var(--text-muted)", marginBottom: 6 }}>Password</label>
-            <input className="form-input" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Your password" required autoComplete="current-password" />
+            <label
+              style={{
+                display: "block",
+                fontSize: "0.8rem",
+                fontWeight: 500,
+                color: "var(--text-muted)",
+                marginBottom: 6,
+              }}
+            >
+              Password
+            </label>
+            <input
+              className="form-input"
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="Your password"
+              required
+              autoComplete="current-password"
+            />
           </div>
 
           {error && <p style={{ color: "#f87171", fontSize: 13, marginBottom: 12 }}>{error}</p>}
@@ -97,9 +159,8 @@ export default function LoginPage() {
           </Link>
         </p>
         <p style={{ marginTop: 10, fontSize: 12, color: "var(--text-muted)", textAlign: "center" }}>
-          Workforce IAM?{" "}
-          <Link href="/iam" style={{ color: "#60a5fa", textDecoration: "none", fontWeight: 600 }}>
-            Identity portal
+          <Link href="/gdid" style={{ color: "#60a5fa", textDecoration: "none", fontWeight: 600 }}>
+            GlassDeckID portal
           </Link>
         </p>
       </div>

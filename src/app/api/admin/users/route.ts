@@ -2,6 +2,14 @@ import { NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabase";
 import { requireAdmin } from "@/lib/admin-guard";
 
+const GDID_DOMAIN = "gdid.glassdeck.local";
+
+function normalizeSource(meta: Record<string, unknown>) {
+  const s = typeof meta.source === "string" ? meta.source : "app";
+  if (s === "iam") return "gdid";
+  return s;
+}
+
 export async function GET(req: Request) {
   const gate = await requireAdmin();
   if (!gate.ok) return gate.response;
@@ -12,7 +20,9 @@ export async function GET(req: Request) {
   }
 
   const url = new URL(req.url);
-  const sourceFilter = url.searchParams.get("source"); // "iam" | "app" | null
+  // gdid | app | null
+  let sourceFilter = url.searchParams.get("source");
+  if (sourceFilter === "iam") sourceFilter = "gdid";
 
   try {
     const users: Array<{
@@ -36,10 +46,10 @@ export async function GET(req: Request) {
       }
       const batch = data?.users || [];
       for (const u of batch) {
-        const meta = u.user_metadata || {};
-        const source = typeof meta.source === "string" ? meta.source : "app";
-        if (sourceFilter === "iam" && source !== "iam") continue;
-        if (sourceFilter === "app" && source === "iam") continue;
+        const meta = (u.user_metadata || {}) as Record<string, unknown>;
+        const source = normalizeSource(meta);
+        if (sourceFilter === "gdid" && source !== "gdid") continue;
+        if (sourceFilter === "app" && source === "gdid") continue;
 
         const username =
           (typeof meta.username === "string" && meta.username) ||
@@ -88,23 +98,22 @@ export async function POST(req: Request) {
 
   try {
     const body = await req.json();
-    const source = body.source === "iam" ? "iam" : "app";
+    let source = body.source === "gdid" || body.source === "iam" ? "gdid" : "app";
     const role = body.role === "admin" ? "admin" : "user";
     let email = String(body.email || "").trim().toLowerCase();
     const password = String(body.password || "");
     let username = String(body.username || "").trim().toLowerCase();
     const name = String(body.name || "").trim();
 
-    if (source === "iam") {
+    if (source === "gdid") {
       if (!username) {
-        return NextResponse.json({ error: "Username required for IAM" }, { status: 400 });
+        return NextResponse.json({ error: "Username required for GDID" }, { status: 400 });
       }
-      // Normalize username
       username = username.replace(/[^a-z0-9._-]/gi, "");
       if (!username) {
         return NextResponse.json({ error: "Invalid username" }, { status: 400 });
       }
-      email = `${username}@iam.glassdeck.local`;
+      email = `${username}@${GDID_DOMAIN}`;
     } else {
       if (!email.includes("@")) {
         return NextResponse.json({ error: "Valid email required" }, { status: 400 });
@@ -116,8 +125,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Password min 6 characters" }, { status: 400 });
     }
 
-    const displayName =
-      name || (source === "iam" ? username : email.split("@")[0]);
+    const displayName = name || username;
 
     const { data, error } = await admin.auth.admin.createUser({
       email,
