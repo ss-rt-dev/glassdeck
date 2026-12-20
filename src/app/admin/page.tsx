@@ -15,11 +15,23 @@ type IamUser = {
   id: string;
   email?: string;
   name: string;
+  username: string;
   created_at: string;
   last_sign_in_at: string | null;
   banned: boolean;
   role: string;
+  source: string;
 };
+
+type NavId = "overview" | "iam" | "app-users" | "presentations" | "settings";
+
+const NAV: { id: NavId; label: string }[] = [
+  { id: "overview", label: "Overview" },
+  { id: "iam", label: "IAM Identities" },
+  { id: "app-users", label: "GlassDeck Users" },
+  { id: "presentations", label: "Presentations" },
+  { id: "settings", label: "Settings" },
+];
 
 export default function AdminPage() {
   const [checking, setChecking] = useState(true);
@@ -29,12 +41,12 @@ export default function AdminPage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [stats, setStats] = useState<Stats | null>(null);
-  const [tab, setTab] = useState<"overview" | "iam">("overview");
+  const [nav, setNav] = useState<NavId>("overview");
   const [users, setUsers] = useState<IamUser[]>([]);
   const [usersError, setUsersError] = useState("");
   const [usersLoading, setUsersLoading] = useState(false);
 
-  // create form
+  const [newUsername, setNewUsername] = useState("");
   const [newEmail, setNewEmail] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [newName, setNewName] = useState("");
@@ -64,11 +76,11 @@ export default function AdminPage() {
     }
   }
 
-  async function loadUsers() {
+  async function loadUsers(source: "iam" | "app") {
     setUsersLoading(true);
     setUsersError("");
     try {
-      const res = await fetch("/api/admin/users", { cache: "no-store" });
+      const res = await fetch(`/api/admin/users?source=${source}`, { cache: "no-store" });
       const data = await res.json();
       if (!res.ok) {
         setUsersError(data.error || "Failed to load users");
@@ -87,8 +99,10 @@ export default function AdminPage() {
   }, []);
 
   useEffect(() => {
-    if (authed && tab === "iam") loadUsers();
-  }, [authed, tab]);
+    if (!authed) return;
+    if (nav === "iam") loadUsers("iam");
+    if (nav === "app-users") loadUsers("app");
+  }, [authed, nav]);
 
   async function onLogin(e: React.FormEvent) {
     e.preventDefault();
@@ -122,30 +136,42 @@ export default function AdminPage() {
     setUsers([]);
   }
 
-  async function createUser(e: React.FormEvent) {
-    e.preventDefault();
+  async function createUser(source: "iam" | "app") {
     setCreateMsg("");
+    const body =
+      source === "iam"
+        ? {
+            source: "iam",
+            username: newUsername,
+            password: newPassword,
+            name: newName,
+            role: newRole,
+          }
+        : {
+            source: "app",
+            email: newEmail,
+            password: newPassword,
+            name: newName,
+            role: newRole,
+          };
+
     const res = await fetch("/api/admin/users", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        email: newEmail,
-        password: newPassword,
-        name: newName,
-        role: newRole,
-      }),
+      body: JSON.stringify(body),
     });
     const data = await res.json();
     if (!res.ok) {
       setCreateMsg(data.error || "Create failed");
       return;
     }
-    setCreateMsg("User created");
+    setCreateMsg("Created successfully");
+    setNewUsername("");
     setNewEmail("");
     setNewPassword("");
     setNewName("");
     setNewRole("user");
-    loadUsers();
+    loadUsers(source);
     loadStats();
   }
 
@@ -160,7 +186,8 @@ export default function AdminPage() {
       alert(data.error || "Action failed");
       return;
     }
-    loadUsers();
+    if (nav === "iam") loadUsers("iam");
+    if (nav === "app-users") loadUsers("app");
   }
 
   async function deleteUser(id: string) {
@@ -171,14 +198,15 @@ export default function AdminPage() {
       alert(data.error || "Delete failed");
       return;
     }
-    loadUsers();
+    if (nav === "iam") loadUsers("iam");
+    if (nav === "app-users") loadUsers("app");
     loadStats();
   }
 
   if (checking) {
     return (
-      <div className="gs-shell" style={{ alignItems: "center", justifyContent: "center", minHeight: "100vh" }}>
-        <p style={{ color: "var(--text-muted)" }}>Loading…</p>
+      <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center" }}>
+        <p style={{ color: "#666" }}>Loading…</p>
       </div>
     );
   }
@@ -192,286 +220,349 @@ export default function AdminPage() {
           alignItems: "center",
           justifyContent: "center",
           padding: 20,
-          background: "var(--bg)",
+          background: "#f0f2f5",
         }}
       >
         <div
           style={{
             width: "100%",
             maxWidth: 380,
-            borderRadius: 16,
-            padding: "2rem 1.75rem",
-            background: "var(--bg-card)",
-            border: "1px solid var(--border)",
+            borderRadius: 12,
+            padding: "2rem",
+            background: "#fff",
+            border: "1px solid #e5e7eb",
           }}
         >
-          <div style={{ textAlign: "center", marginBottom: 22 }}>
-            <div style={{ fontWeight: 700, fontSize: 18 }}>GlassDeck Admin</div>
-            <p style={{ color: "var(--text-muted)", fontSize: 13, marginTop: 8 }}>Restricted access</p>
-          </div>
+          <div style={{ fontWeight: 700, fontSize: 18, marginBottom: 6 }}>GlassDeck Admin</div>
+          <p style={{ color: "#6b7280", fontSize: 13, marginBottom: 18 }}>Platform administration</p>
           <form onSubmit={onLogin}>
-            <label style={{ display: "block", fontSize: 12, color: "var(--text-muted)", marginBottom: 6 }}>
-              Username
-            </label>
+            <label style={{ fontSize: 12, color: "#6b7280" }}>Username</label>
             <input
               className="form-input"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
-              autoComplete="username"
               required
-              style={{ marginBottom: 14 }}
+              style={{ marginBottom: 12, marginTop: 4 }}
             />
-            <label style={{ display: "block", fontSize: 12, color: "var(--text-muted)", marginBottom: 6 }}>
-              Password
-            </label>
+            <label style={{ fontSize: 12, color: "#6b7280" }}>Password</label>
             <input
               className="form-input"
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              autoComplete="current-password"
               required
-              style={{ marginBottom: 16 }}
+              style={{ marginBottom: 14, marginTop: 4 }}
             />
-            {error && <p style={{ color: "#d93025", fontSize: 13, marginBottom: 12 }}>{error}</p>}
+            {error && <p style={{ color: "#c8102e", fontSize: 13, marginBottom: 10 }}>{error}</p>}
             <button type="submit" className="btn-primary" disabled={loading}>
-              {loading ? "Signing in…" : "Sign in"}
+              {loading ? "…" : "Sign in"}
             </button>
           </form>
-          <p style={{ marginTop: 16, textAlign: "center", fontSize: 12 }}>
-            <Link href="/" style={{ color: "var(--accent)" }}>
-              ← Back to site
-            </Link>
-          </p>
         </div>
       </div>
     );
   }
 
+  function renderUserList(source: "iam" | "app") {
+    return (
+      <>
+        <div
+          style={{
+            background: "#fff",
+            border: "1px solid #e5e7eb",
+            borderRadius: 12,
+            padding: 16,
+            marginBottom: 16,
+          }}
+        >
+          <h2 style={{ fontSize: 14, fontWeight: 600, marginBottom: 12 }}>
+            Create {source === "iam" ? "IAM identity" : "GlassDeck user"}
+          </h2>
+          <div style={{ display: "grid", gap: 10, gridTemplateColumns: "1fr 1fr" }}>
+            {source === "iam" ? (
+              <input
+                className="form-input"
+                placeholder="Username"
+                value={newUsername}
+                onChange={(e) => setNewUsername(e.target.value)}
+              />
+            ) : (
+              <input
+                className="form-input"
+                placeholder="Email"
+                type="email"
+                value={newEmail}
+                onChange={(e) => setNewEmail(e.target.value)}
+              />
+            )}
+            <input
+              className="form-input"
+              placeholder="Display name"
+              value={newName}
+              onChange={(e) => setNewName(e.target.value)}
+            />
+            <input
+              className="form-input"
+              placeholder="Password (min 6)"
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+            />
+            <select
+              className="form-input"
+              value={newRole}
+              onChange={(e) => setNewRole(e.target.value as "user" | "admin")}
+            >
+              <option value="user">Role: user</option>
+              <option value="admin">Role: admin</option>
+            </select>
+            <button
+              className="btn-primary"
+              style={{ gridColumn: "1 / -1" }}
+              onClick={() => createUser(source)}
+              type="button"
+            >
+              Create
+            </button>
+          </div>
+          {createMsg && (
+            <p style={{ marginTop: 10, fontSize: 13, color: "#6b7280" }}>{createMsg}</p>
+          )}
+          {source === "iam" && (
+            <p style={{ marginTop: 10, fontSize: 12, color: "#9ca3af" }}>
+              IAM login: <Link href="/iam">/iam</Link> · Username only (no email needed)
+            </p>
+          )}
+        </div>
+
+        <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 10 }}>
+          <h2 style={{ fontSize: 14, fontWeight: 600 }}>Directory ({users.length})</h2>
+          <button className="gs-chip-btn" onClick={() => loadUsers(source)} disabled={usersLoading}>
+            {usersLoading ? "…" : "Refresh"}
+          </button>
+        </div>
+        {usersError && <p style={{ color: "#c8102e", fontSize: 13 }}>{usersError}</p>}
+
+        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+          {users.map((u) => (
+            <div
+              key={u.id}
+              style={{
+                background: "#fff",
+                border: "1px solid #e5e7eb",
+                borderRadius: 10,
+                padding: "12px 14px",
+                display: "flex",
+                flexWrap: "wrap",
+                gap: 10,
+                justifyContent: "space-between",
+                alignItems: "center",
+                opacity: u.banned ? 0.65 : 1,
+              }}
+            >
+              <div>
+                <div style={{ fontWeight: 600, fontSize: 14 }}>
+                  {source === "iam" ? u.username : u.name}{" "}
+                  <span style={{ fontSize: 11, color: "#6b7280" }}>{u.role}</span>
+                  {u.banned && (
+                    <span style={{ fontSize: 11, color: "#c8102e", marginLeft: 6 }}>banned</span>
+                  )}
+                </div>
+                <div style={{ fontSize: 12, color: "#6b7280" }}>
+                  {u.email}
+                  {source === "iam" ? " · portal /iam" : ""}
+                </div>
+              </div>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                <button
+                  className="gs-chip-btn"
+                  onClick={() =>
+                    userAction(u.id, "set_role", {
+                      role: u.role === "admin" ? "user" : "admin",
+                    })
+                  }
+                >
+                  Toggle role
+                </button>
+                <button
+                  className="gs-chip-btn"
+                  onClick={() => userAction(u.id, u.banned ? "unban" : "ban")}
+                >
+                  {u.banned ? "Unban" : "Ban"}
+                </button>
+                <button
+                  className="gs-chip-btn"
+                  onClick={() => {
+                    const pw = prompt("New password:");
+                    if (pw) userAction(u.id, "reset_password", { password: pw });
+                  }}
+                >
+                  Reset PW
+                </button>
+                <button className="gs-chip-btn" onClick={() => deleteUser(u.id)}>
+                  Delete
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </>
+    );
+  }
+
   return (
-    <div className="gs-shell" style={{ minHeight: "100vh" }}>
-      <header className="gs-topbar" style={{ justifyContent: "space-between", padding: "0 16px" }}>
-        <div style={{ fontWeight: 700 }}>GlassDeck Admin</div>
-        <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
-          <Link href="/app" style={{ fontSize: 13, color: "var(--accent)" }}>
-            Open app
+    <div style={{ minHeight: "100vh", display: "flex", background: "#f0f2f5" }}>
+      {/* Left sidebar */}
+      <aside
+        style={{
+          width: 220,
+          flexShrink: 0,
+          background: "#111827",
+          color: "#e5e7eb",
+          display: "flex",
+          flexDirection: "column",
+          minHeight: "100vh",
+        }}
+      >
+        <div style={{ padding: "18px 16px", fontWeight: 700, fontSize: 15, borderBottom: "1px solid #1f2937" }}>
+          GlassDeck Admin
+        </div>
+        <nav style={{ padding: "12px 8px", flex: 1 }}>
+          {NAV.map((item) => (
+            <button
+              key={item.id}
+              onClick={() => {
+                setCreateMsg("");
+                setNav(item.id);
+              }}
+              style={{
+                display: "block",
+                width: "100%",
+                textAlign: "left",
+                padding: "10px 12px",
+                marginBottom: 2,
+                border: "none",
+                borderRadius: 8,
+                background: nav === item.id ? "#1f2937" : "transparent",
+                color: nav === item.id ? "#fff" : "#9ca3af",
+                fontSize: 13,
+                fontWeight: nav === item.id ? 600 : 500,
+                cursor: "pointer",
+              }}
+            >
+              {item.label}
+            </button>
+          ))}
+        </nav>
+        <div style={{ padding: 12, borderTop: "1px solid #1f2937" }}>
+          <Link href="/iam" style={{ display: "block", fontSize: 12, color: "#9ca3af", marginBottom: 8 }}>
+            Open IAM portal →
           </Link>
-          <button className="gs-chip-btn" onClick={onLogout}>
+          <Link href="/app" style={{ display: "block", fontSize: 12, color: "#9ca3af", marginBottom: 8 }}>
+            Open app →
+          </Link>
+          <button
+            onClick={onLogout}
+            style={{
+              background: "transparent",
+              border: "1px solid #374151",
+              color: "#e5e7eb",
+              borderRadius: 8,
+              padding: "8px 10px",
+              width: "100%",
+              fontSize: 12,
+              cursor: "pointer",
+            }}
+          >
             Sign out
           </button>
         </div>
-      </header>
+      </aside>
 
-      <div style={{ display: "flex", gap: 8, padding: "12px 16px", borderBottom: "1px solid var(--border-soft)" }}>
-        <button
-          className={`gs-chip-btn${tab === "overview" ? " active" : ""}`}
-          onClick={() => setTab("overview")}
-        >
-          Overview
-        </button>
-        <button
-          className={`gs-chip-btn${tab === "iam" ? " active" : ""}`}
-          onClick={() => setTab("iam")}
-        >
-          IAM
-        </button>
-      </div>
-
-      <main style={{ maxWidth: 960, margin: "0 auto", padding: "24px 16px" }}>
-        {tab === "overview" && (
+      <main style={{ flex: 1, padding: "24px 20px", overflow: "auto" }}>
+        {nav === "overview" && (
           <>
-            <h1 style={{ fontSize: 22, fontWeight: 700, marginBottom: 6 }}>Dashboard</h1>
-            <p style={{ color: "var(--text-muted)", fontSize: 14, marginBottom: 20 }}>
-              Signed in as <strong>admin</strong>
-              {stats?.time ? ` · ${new Date(stats.time).toLocaleString()}` : ""}
+            <h1 style={{ fontSize: 22, fontWeight: 700, marginBottom: 4 }}>Overview</h1>
+            <p style={{ color: "#6b7280", fontSize: 13, marginBottom: 20 }}>
+              Platform control plane · {stats?.time ? new Date(stats.time).toLocaleString() : ""}
             </p>
-
             <div
               style={{
                 display: "grid",
-                gridTemplateColumns: "repeat(auto-fill, minmax(180px, 1fr))",
+                gridTemplateColumns: "repeat(auto-fill, minmax(160px, 1fr))",
                 gap: 12,
-                marginBottom: 24,
+                marginBottom: 20,
               }}
             >
-              <div className="gs-card" style={{ padding: 16 }}>
-                <div style={{ fontSize: 12, color: "var(--text-muted)" }}>Presentations</div>
-                <div style={{ fontSize: 28, fontWeight: 700, marginTop: 6 }}>
-                  {stats?.presentationsCount ?? "—"}
-                </div>
+              <div style={{ background: "#fff", borderRadius: 12, padding: 16, border: "1px solid #e5e7eb" }}>
+                <div style={{ fontSize: 12, color: "#6b7280" }}>Presentations</div>
+                <div style={{ fontSize: 26, fontWeight: 700 }}>{stats?.presentationsCount ?? "—"}</div>
               </div>
-              <div className="gs-card" style={{ padding: 16 }}>
-                <div style={{ fontSize: 12, color: "var(--text-muted)" }}>Users</div>
-                <div style={{ fontSize: 28, fontWeight: 700, marginTop: 6 }}>
-                  {stats?.usersCount ?? "—"}
-                </div>
+              <div style={{ background: "#fff", borderRadius: 12, padding: 16, border: "1px solid #e5e7eb" }}>
+                <div style={{ fontSize: 12, color: "#6b7280" }}>Users (sample)</div>
+                <div style={{ fontSize: 26, fontWeight: 700 }}>{stats?.usersCount ?? "—"}</div>
               </div>
             </div>
-
-            <h2 style={{ fontSize: 15, fontWeight: 600, marginBottom: 10 }}>Environment</h2>
-            <div className="gs-card" style={{ padding: 16 }}>
-              {stats?.flags ? (
-                <ul style={{ listStyle: "none", fontSize: 13, lineHeight: 1.8 }}>
-                  {Object.entries(stats.flags).map(([k, v]) => (
-                    <li key={k}>
-                      <span style={{ color: v ? "var(--ok)" : "#d93025" }}>{v ? "●" : "○"}</span>{" "}
-                      {k}
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p style={{ color: "var(--text-muted)", fontSize: 13 }}>No data</p>
-              )}
-              {stats?.error && (
-                <p style={{ color: "#d93025", fontSize: 12, marginTop: 8 }}>{stats.error}</p>
-              )}
-            </div>
-
-            <div style={{ marginTop: 20 }}>
-              <button className="gs-chip-btn" onClick={loadStats}>
-                Refresh stats
-              </button>
+            <div style={{ background: "#fff", borderRadius: 12, padding: 16, border: "1px solid #e5e7eb" }}>
+              <h2 style={{ fontSize: 14, fontWeight: 600, marginBottom: 8 }}>Environment</h2>
+              {stats?.flags &&
+                Object.entries(stats.flags).map(([k, v]) => (
+                  <div key={k} style={{ fontSize: 13, lineHeight: 1.8 }}>
+                    <span style={{ color: v ? "#16a34a" : "#c8102e" }}>{v ? "●" : "○"}</span> {k}
+                  </div>
+                ))}
             </div>
           </>
         )}
 
-        {tab === "iam" && (
+        {nav === "iam" && (
           <>
-            <h1 style={{ fontSize: 22, fontWeight: 700, marginBottom: 6 }}>Identity & Access</h1>
-            <p style={{ color: "var(--text-muted)", fontSize: 14, marginBottom: 20 }}>
-              GlassDeck IAM — manage app users (Supabase Auth backend)
+            <h1 style={{ fontSize: 22, fontWeight: 700, marginBottom: 4 }}>IAM Identities</h1>
+            <p style={{ color: "#6b7280", fontSize: 13, marginBottom: 16 }}>
+              Workforce identities — login via <strong>/iam</strong>, display name starts with "IAM · …",
+              lands in the editor.
             </p>
+            {renderUserList("iam")}
+          </>
+        )}
 
-            <div className="gs-card" style={{ padding: 16, marginBottom: 20 }}>
-              <h2 style={{ fontSize: 14, fontWeight: 600, marginBottom: 12 }}>Create user</h2>
-              <form
-                onSubmit={createUser}
-                style={{ display: "grid", gap: 10, gridTemplateColumns: "1fr 1fr" }}
-              >
-                <input
-                  className="form-input"
-                  placeholder="Name"
-                  value={newName}
-                  onChange={(e) => setNewName(e.target.value)}
-                />
-                <input
-                  className="form-input"
-                  placeholder="Email"
-                  type="email"
-                  required
-                  value={newEmail}
-                  onChange={(e) => setNewEmail(e.target.value)}
-                />
-                <input
-                  className="form-input"
-                  placeholder="Password (min 6)"
-                  type="text"
-                  required
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                />
-                <select
-                  className="form-input"
-                  value={newRole}
-                  onChange={(e) => setNewRole(e.target.value as "user" | "admin")}
-                >
-                  <option value="user">Role: user</option>
-                  <option value="admin">Role: admin (metadata)</option>
-                </select>
-                <button type="submit" className="btn-primary" style={{ gridColumn: "1 / -1" }}>
-                  Create user
-                </button>
-              </form>
-              {createMsg && (
-                <p style={{ marginTop: 10, fontSize: 13, color: "var(--text-muted)" }}>{createMsg}</p>
-              )}
-            </div>
+        {nav === "app-users" && (
+          <>
+            <h1 style={{ fontSize: 22, fontWeight: 700, marginBottom: 4 }}>GlassDeck Users</h1>
+            <p style={{ color: "#6b7280", fontSize: 13, marginBottom: 16 }}>
+              Consumer accounts from /register and /login (email-based).
+            </p>
+            {renderUserList("app")}
+          </>
+        )}
 
-            <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 10 }}>
-              <h2 style={{ fontSize: 14, fontWeight: 600 }}>Users ({users.length})</h2>
-              <button className="gs-chip-btn" onClick={loadUsers} disabled={usersLoading}>
-                {usersLoading ? "Loading…" : "Refresh"}
-              </button>
-            </div>
+        {nav === "presentations" && (
+          <>
+            <h1 style={{ fontSize: 22, fontWeight: 700, marginBottom: 4 }}>Presentations</h1>
+            <p style={{ color: "#6b7280", fontSize: 13, marginBottom: 16 }}>
+              Cloud deck count: <strong>{stats?.presentationsCount ?? "—"}</strong>
+            </p>
+            <p style={{ fontSize: 13, color: "#6b7280" }}>
+              Per-user decks live in Supabase (JSONB). Open the app to edit content.
+            </p>
+          </>
+        )}
 
-            {usersError && (
-              <p style={{ color: "#d93025", fontSize: 13, marginBottom: 12 }}>{usersError}</p>
-            )}
-
-            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-              {users.map((u) => (
-                <div
-                  key={u.id}
-                  className="gs-card"
-                  style={{
-                    padding: "12px 14px",
-                    display: "flex",
-                    flexWrap: "wrap",
-                    gap: 10,
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    opacity: u.banned ? 0.7 : 1,
-                  }}
-                >
-                  <div style={{ minWidth: 200 }}>
-                    <div style={{ fontWeight: 600, fontSize: 14 }}>
-                      {u.name}{" "}
-                      <span
-                        style={{
-                          fontSize: 11,
-                          fontWeight: 600,
-                          color: u.role === "admin" ? "var(--accent)" : "var(--text-muted)",
-                        }}
-                      >
-                        {u.role}
-                      </span>
-                      {u.banned && (
-                        <span style={{ fontSize: 11, color: "#d93025", marginLeft: 6 }}>banned</span>
-                      )}
-                    </div>
-                    <div style={{ fontSize: 12, color: "var(--text-muted)" }}>{u.email}</div>
-                    <div style={{ fontSize: 11, color: "var(--text-faint)", marginTop: 2 }}>
-                      Created {new Date(u.created_at).toLocaleDateString()}
-                      {u.last_sign_in_at
-                        ? ` · Last login ${new Date(u.last_sign_in_at).toLocaleDateString()}`
-                        : ""}
-                    </div>
-                  </div>
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-                    <button
-                      className="gs-chip-btn"
-                      onClick={() =>
-                        userAction(u.id, "set_role", {
-                          role: u.role === "admin" ? "user" : "admin",
-                        })
-                      }
-                    >
-                      Make {u.role === "admin" ? "user" : "admin"}
-                    </button>
-                    <button
-                      className="gs-chip-btn"
-                      onClick={() => userAction(u.id, u.banned ? "unban" : "ban")}
-                    >
-                      {u.banned ? "Unban" : "Ban"}
-                    </button>
-                    <button
-                      className="gs-chip-btn"
-                      onClick={() => {
-                        const pw = prompt("New password (min 6):");
-                        if (pw) userAction(u.id, "reset_password", { password: pw });
-                      }}
-                    >
-                      Reset PW
-                    </button>
-                    <button className="gs-chip-btn" onClick={() => deleteUser(u.id)}>
-                      Delete
-                    </button>
-                  </div>
-                </div>
-              ))}
-              {!usersLoading && users.length === 0 && !usersError && (
-                <p style={{ color: "var(--text-muted)", fontSize: 13 }}>No users yet.</p>
-              )}
+        {nav === "settings" && (
+          <>
+            <h1 style={{ fontSize: 22, fontWeight: 700, marginBottom: 4 }}>Settings</h1>
+            <div style={{ background: "#fff", borderRadius: 12, padding: 16, border: "1px solid #e5e7eb", fontSize: 13, lineHeight: 1.7 }}>
+              <p>
+                <strong>Admin portal:</strong> /admin (this page)
+              </p>
+              <p>
+                <strong>IAM portal:</strong> /iam
+              </p>
+              <p>
+                <strong>App login:</strong> /login · <strong>Register:</strong> /register
+              </p>
+              <p style={{ marginTop: 10, color: "#6b7280" }}>
+                Optional env: ADMIN_USERNAME, ADMIN_PASSWORD (overrides built-in admin password).
+              </p>
             </div>
           </>
         )}
