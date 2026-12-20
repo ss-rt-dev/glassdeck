@@ -48,7 +48,7 @@ export const defaultSlides: Slide[] = [
   {
     id: "1",
     title: "Welcome",
-    body: "Click to edit text.\n\n• Slides, themes, transitions, animations\n• Images and notes\n• Present in the browser — no download",
+    body: "Click to edit text.\n\n• Slides, themes, transitions, animations\n• Images, shapes, notes\n• Present in the browser",
     notes: "Keep the intro short",
     layout: "content",
     image: null,
@@ -60,7 +60,7 @@ export const defaultSlides: Slide[] = [
   {
     id: "2",
     title: "What you can do",
-    body: "Home · Insert · Design · Transitions · Animations\n\nOpen a link. Present. Slides that stick.",
+    body: "Home · Insert · Design · Transitions · Animations\n\nSlide Show · Review · View",
     notes: "",
     layout: "content",
     image: null,
