@@ -25,12 +25,12 @@ type DirUser = {
 
 type NavId = "overview" | "gdid" | "app-users" | "presentations" | "settings";
 
-const NAV: { id: NavId; label: string }[] = [
-  { id: "overview", label: "Overview" },
-  { id: "gdid", label: "GlassDeckID" },
-  { id: "app-users", label: "App users" },
-  { id: "presentations", label: "Presentations" },
-  { id: "settings", label: "Settings" },
+const NAV: { id: NavId; label: string; icon: string }[] = [
+  { id: "overview", label: "Dashboard", icon: "◫" },
+  { id: "gdid", label: "GlassDeckID", icon: "◈" },
+  { id: "app-users", label: "App users", icon: "◎" },
+  { id: "presentations", label: "Presentations", icon: "▤" },
+  { id: "settings", label: "Settings", icon: "⚙" },
 ];
 
 export default function AdminPage() {
@@ -45,7 +45,7 @@ export default function AdminPage() {
   const [users, setUsers] = useState<DirUser[]>([]);
   const [usersError, setUsersError] = useState("");
   const [usersLoading, setUsersLoading] = useState(false);
-
+  const [q, setQ] = useState("");
   const [newUsername, setNewUsername] = useState("");
   const [newEmail, setNewEmail] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -71,9 +71,7 @@ export default function AdminPage() {
       const res = await fetch("/api/admin/stats", { cache: "no-store" });
       if (!res.ok) return;
       setStats(await res.json());
-    } catch {
-      /* ignore */
-    }
+    } catch {}
   }
 
   async function loadUsers(source: "gdid" | "app") {
@@ -140,21 +138,8 @@ export default function AdminPage() {
     setCreateMsg("");
     const body =
       source === "gdid"
-        ? {
-            source: "gdid",
-            username: newUsername,
-            password: newPassword,
-            name: newName,
-            role: newRole,
-          }
-        : {
-            source: "app",
-            email: newEmail,
-            password: newPassword,
-            name: newName,
-            role: newRole,
-          };
-
+        ? { source: "gdid", username: newUsername, password: newPassword, name: newName, role: newRole }
+        : { source: "app", email: newEmail, password: newPassword, name: newName, role: newRole };
     const res = await fetch("/api/admin/users", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -203,523 +188,372 @@ export default function AdminPage() {
     loadStats();
   }
 
+  const filtered = users.filter((u) => {
+    if (!q.trim()) return true;
+    const s = q.toLowerCase();
+    return (
+      u.username.toLowerCase().includes(s) ||
+      (u.email || "").toLowerCase().includes(s) ||
+      u.name.toLowerCase().includes(s)
+    );
+  });
+
   if (checking) {
     return (
-      <div className="adm-root adm-center">
-        <p className="adm-muted">Loading…</p>
-        <AdminStyles />
+      <div className="hd-root hd-center">
+        <p className="hd-muted">Loading…</p>
+        <Styles />
       </div>
     );
   }
 
   if (!authed) {
     return (
-      <div className="adm-root adm-center">
-        <div className="adm-bg" aria-hidden />
-        <form className="adm-login glass-panel" onSubmit={onLogin}>
-          <div className="adm-login-title">GlassDeck Admin</div>
-          <p className="adm-muted" style={{ marginBottom: 18 }}>
-            Restricted control plane
+      <div className="hd-root hd-center">
+        <form className="hd-login" onSubmit={onLogin}>
+          <div className="hd-logo-row">
+            <span className="hd-logo-mark">GD</span>
+            <span className="hd-logo-text">GlassDeck Admin</span>
+          </div>
+          <p className="hd-muted" style={{ marginBottom: 20 }}>
+            Sign in to the control plane
           </p>
-          <label className="adm-label">Username</label>
-          <input
-            className="adm-input"
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-            required
-            autoComplete="username"
-          />
-          <label className="adm-label">Password</label>
-          <input
-            className="adm-input"
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-            autoComplete="current-password"
-          />
-          {error && <p className="adm-error">{error}</p>}
-          <button type="submit" className="adm-btn" disabled={loading}>
+          <label className="hd-label">Username</label>
+          <input className="hd-input" value={username} onChange={(e) => setUsername(e.target.value)} required />
+          <label className="hd-label">Password</label>
+          <input className="hd-input" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+          {error && <p className="hd-err">{error}</p>}
+          <button className="hd-btn" type="submit" disabled={loading}>
             {loading ? "…" : "Sign in"}
           </button>
         </form>
-        <AdminStyles />
+        <Styles />
       </div>
     );
   }
 
-  function renderUserList(source: "gdid" | "app") {
+  function UserTable(source: "gdid" | "app") {
     return (
       <>
-        <div className="glass-panel adm-section">
-          <h2 className="adm-h2">Create {source === "gdid" ? "GlassDeckID" : "app user"}</h2>
-          <div className="adm-grid2">
+        <div className="hd-card" style={{ marginBottom: 16 }}>
+          <div className="hd-card-title">Create {source === "gdid" ? "GlassDeckID" : "app user"}</div>
+          <div className="hd-form-grid">
             {source === "gdid" ? (
-              <input
-                className="adm-input"
-                placeholder="Username"
-                value={newUsername}
-                onChange={(e) => setNewUsername(e.target.value)}
-              />
+              <input className="hd-input" placeholder="Username" value={newUsername} onChange={(e) => setNewUsername(e.target.value)} />
             ) : (
-              <input
-                className="adm-input"
-                placeholder="Email"
-                type="email"
-                value={newEmail}
-                onChange={(e) => setNewEmail(e.target.value)}
-              />
+              <input className="hd-input" placeholder="Email" type="email" value={newEmail} onChange={(e) => setNewEmail(e.target.value)} />
             )}
-            <input
-              className="adm-input"
-              placeholder="Display name"
-              value={newName}
-              onChange={(e) => setNewName(e.target.value)}
-            />
-            <input
-              className="adm-input"
-              placeholder="Password (min 6)"
-              value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-            />
-            <select
-              className="adm-input"
-              value={newRole}
-              onChange={(e) => setNewRole(e.target.value as "user" | "admin")}
-            >
+            <input className="hd-input" placeholder="Display name" value={newName} onChange={(e) => setNewName(e.target.value)} />
+            <input className="hd-input" placeholder="Password (min 6)" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
+            <select className="hd-input" value={newRole} onChange={(e) => setNewRole(e.target.value as "user" | "admin")}>
               <option value="user">Role: user</option>
               <option value="admin">Role: admin</option>
             </select>
-            <button className="adm-btn" style={{ gridColumn: "1 / -1" }} type="button" onClick={() => createUser(source)}>
-              Create
-            </button>
           </div>
-          {createMsg && <p className="adm-muted" style={{ marginTop: 10 }}>{createMsg}</p>}
-          {source === "gdid" && (
-            <p className="adm-muted" style={{ marginTop: 10, fontSize: 12 }}>
-              Login: <Link href="/login">/login</Link> with username, or <Link href="/gdid">/gdid</Link>
-            </p>
-          )}
-        </div>
-
-        <div className="adm-row-between">
-          <h2 className="adm-h2">Directory ({users.length})</h2>
-          <button className="adm-chip" onClick={() => loadUsers(source)} disabled={usersLoading}>
-            {usersLoading ? "…" : "Refresh"}
+          <button className="hd-btn" style={{ width: "auto", marginTop: 12 }} type="button" onClick={() => createUser(source)}>
+            Create
           </button>
+          {createMsg && <p className="hd-muted" style={{ marginTop: 8 }}>{createMsg}</p>}
         </div>
-        {usersError && <p className="adm-error">{usersError}</p>}
 
-        <div className="adm-list">
-          {users.map((u) => (
-            <div key={u.id} className="glass-panel adm-user" style={{ opacity: u.banned ? 0.65 : 1 }}>
-              <div>
-                <div className="adm-user-name">
-                  {source === "gdid" ? u.username : u.name}{" "}
-                  <span className="adm-muted">{u.role}</span>
-                  {u.banned && <span className="adm-error" style={{ marginLeft: 6 }}>banned</span>}
-                </div>
-                <div className="adm-muted" style={{ fontSize: 12 }}>
-                  {u.email}
-                </div>
-              </div>
-              <div className="adm-actions">
-                <button
-                  className="adm-chip"
-                  onClick={() =>
-                    userAction(u.id, "set_role", {
-                      role: u.role === "admin" ? "user" : "admin",
-                    })
-                  }
-                >
-                  Toggle role
-                </button>
-                <button className="adm-chip" onClick={() => userAction(u.id, u.banned ? "unban" : "ban")}>
-                  {u.banned ? "Unban" : "Ban"}
-                </button>
-                <button
-                  className="adm-chip"
-                  onClick={() => {
-                    const pw = prompt("New password:");
-                    if (pw) userAction(u.id, "reset_password", { password: pw });
-                  }}
-                >
-                  Reset PW
-                </button>
-                <button className="adm-chip" onClick={() => deleteUser(u.id)}>
-                  Delete
-                </button>
-              </div>
+        <div className="hd-card">
+          <div className="hd-table-head">
+            <div className="hd-card-title" style={{ margin: 0 }}>
+              Directory ({filtered.length})
             </div>
-          ))}
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              <input className="hd-input hd-search" placeholder="Search…" value={q} onChange={(e) => setQ(e.target.value)} />
+              <button className="hd-chip" onClick={() => loadUsers(source)} disabled={usersLoading}>
+                {usersLoading ? "…" : "Refresh"}
+              </button>
+            </div>
+          </div>
+          {usersError && <p className="hd-err">{usersError}</p>}
+          <div className="hd-table-wrap">
+            <table className="hd-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>{source === "gdid" ? "Username" : "Name"}</th>
+                  <th>Email</th>
+                  <th>Role</th>
+                  <th>Status</th>
+                  <th>Created</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filtered.map((u, i) => (
+                  <tr key={u.id}>
+                    <td>{i + 1}</td>
+                    <td>
+                      <div className="hd-name-cell">
+                        <span className="hd-avatar">{(source === "gdid" ? u.username : u.name).slice(0, 1).toUpperCase()}</span>
+                        <span>{source === "gdid" ? u.username : u.name}</span>
+                      </div>
+                    </td>
+                    <td className="hd-muted">{u.email}</td>
+                    <td>
+                      <span className={`hd-badge ${u.role === "admin" ? "blue" : "gray"}`}>{u.role}</span>
+                    </td>
+                    <td>
+                      <span className={`hd-badge ${u.banned ? "red" : "green"}`}>{u.banned ? "Banned" : "Active"}</span>
+                    </td>
+                    <td className="hd-muted">{new Date(u.created_at).toLocaleDateString()}</td>
+                    <td>
+                      <div className="hd-row-actions">
+                        <button className="hd-icon-btn" title="Toggle role" onClick={() => userAction(u.id, "set_role", { role: u.role === "admin" ? "user" : "admin" })}>
+                          ⇄
+                        </button>
+                        <button className="hd-icon-btn" title={u.banned ? "Unban" : "Ban"} onClick={() => userAction(u.id, u.banned ? "unban" : "ban")}>
+                          {u.banned ? "✓" : "⊘"}
+                        </button>
+                        <button
+                          className="hd-icon-btn"
+                          title="Reset password"
+                          onClick={() => {
+                            const pw = prompt("New password:");
+                            if (pw) userAction(u.id, "reset_password", { password: pw });
+                          }}
+                        >
+                          ✎
+                        </button>
+                        <button className="hd-icon-btn danger" title="Delete" onClick={() => deleteUser(u.id)}>
+                          ×
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+                {!usersLoading && filtered.length === 0 && (
+                  <tr>
+                    <td colSpan={7} className="hd-muted" style={{ textAlign: "center", padding: 24 }}>
+                      No users
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
         </div>
       </>
     );
   }
 
   return (
-    <div className="adm-root adm-shell">
-      <div className="adm-bg" aria-hidden />
-
-      <aside className="adm-sidebar glass-panel">
-        <div className="adm-sidebar-brand">GlassDeck Admin</div>
-        <nav className="adm-nav">
+    <div className="hd-root hd-shell">
+      <aside className="hd-sidebar">
+        <div className="hd-logo-row" style={{ padding: "18px 16px" }}>
+          <span className="hd-logo-mark">GD</span>
+          <span className="hd-logo-text">GlassDeck</span>
+        </div>
+        <div className="hd-nav-label">MENU</div>
+        <nav className="hd-nav">
           {NAV.map((item) => (
             <button
               key={item.id}
-              className={`adm-nav-item${nav === item.id ? " active" : ""}`}
+              className={`hd-nav-item${nav === item.id ? " active" : ""}`}
               onClick={() => {
                 setCreateMsg("");
+                setQ("");
                 setNav(item.id);
               }}
             >
+              <span className="hd-nav-ico">{item.icon}</span>
               {item.label}
             </button>
           ))}
         </nav>
-        <div className="adm-sidebar-foot">
-          <Link href="/gdid">Open GDID portal →</Link>
-          <Link href="/app">Open app →</Link>
-          <button className="adm-chip" onClick={onLogout} style={{ width: "100%", marginTop: 8 }}>
+        <div className="hd-sidebar-foot">
+          <Link href="/gdid">GDID portal</Link>
+          <Link href="/app">Open app</Link>
+          <button className="hd-chip" style={{ width: "100%", marginTop: 8 }} onClick={onLogout}>
             Sign out
           </button>
         </div>
       </aside>
 
-      <main className="adm-main">
-        {nav === "overview" && (
-          <>
-            <h1 className="adm-h1">Overview</h1>
-            <p className="adm-muted" style={{ marginBottom: 20 }}>
-              Control plane · {stats?.time ? new Date(stats.time).toLocaleString() : ""}
-            </p>
-            <div className="adm-stats">
-              <div className="glass-panel adm-stat">
-                <div className="adm-muted">Presentations</div>
-                <div className="adm-stat-n">{stats?.presentationsCount ?? "—"}</div>
-              </div>
-              <div className="glass-panel adm-stat">
-                <div className="adm-muted">Users</div>
-                <div className="adm-stat-n">{stats?.usersCount ?? "—"}</div>
-              </div>
-            </div>
-            <div className="glass-panel adm-section">
-              <h2 className="adm-h2">Environment</h2>
-              {stats?.flags &&
-                Object.entries(stats.flags).map(([k, v]) => (
-                  <div key={k} className="adm-env-line">
-                    <span style={{ color: v ? "#4ade80" : "#f87171" }}>{v ? "●" : "○"}</span> {k}
+      <div className="hd-content">
+        <header className="hd-topbar">
+          <div className="hd-breadcrumb">
+            Home <span>/</span> {NAV.find((n) => n.id === nav)?.label}
+          </div>
+          <div className="hd-top-right">
+            <input className="hd-input hd-search" placeholder="Search" value={q} onChange={(e) => setQ(e.target.value)} />
+            <div className="hd-user-pill">Admin</div>
+          </div>
+        </header>
+
+        <main className="hd-main">
+          {nav === "overview" && (
+            <>
+              <h1 className="hd-h1">Dashboard</h1>
+              <p className="hd-muted" style={{ marginBottom: 18 }}>
+                {stats?.time ? new Date(stats.time).toLocaleString() : ""}
+              </p>
+              <div className="hd-kpi-row">
+                <div className="hd-kpi">
+                  <div className="hd-kpi-label">Presentations</div>
+                  <div className="hd-kpi-value">{stats?.presentationsCount ?? "—"}</div>
+                  <div className="hd-kpi-bar blue" />
+                </div>
+                <div className="hd-kpi">
+                  <div className="hd-kpi-label">Users</div>
+                  <div className="hd-kpi-value">{stats?.usersCount ?? "—"}</div>
+                  <div className="hd-kpi-bar green" />
+                </div>
+                <div className="hd-kpi">
+                  <div className="hd-kpi-label">Env ready</div>
+                  <div className="hd-kpi-value">
+                    {stats?.flags
+                      ? `${Object.values(stats.flags).filter(Boolean).length}/${Object.keys(stats.flags).length}`
+                      : "—"}
                   </div>
-                ))}
-            </div>
-          </>
-        )}
+                  <div className="hd-kpi-bar purple" />
+                </div>
+              </div>
+              <div className="hd-card">
+                <div className="hd-card-title">Environment</div>
+                <div className="hd-env-grid">
+                  {stats?.flags &&
+                    Object.entries(stats.flags).map(([k, v]) => (
+                      <div key={k} className="hd-env-item">
+                        <span className={v ? "ok" : "bad"}>{v ? "●" : "○"}</span>
+                        <span>{k}</span>
+                      </div>
+                    ))}
+                </div>
+              </div>
+            </>
+          )}
 
-        {nav === "gdid" && (
-          <>
-            <h1 className="adm-h1">GlassDeckID (GDID)</h1>
-            <p className="adm-muted" style={{ marginBottom: 16 }}>
-              Identities sign in on <strong>/login</strong> or <strong>/gdid</strong>. Display:{" "}
-              <strong>GDID · username</strong> → editor.
-            </p>
-            {renderUserList("gdid")}
-          </>
-        )}
-
-        {nav === "app-users" && (
-          <>
-            <h1 className="adm-h1">App users</h1>
-            <p className="adm-muted" style={{ marginBottom: 16 }}>
-              Email accounts from /register.
-            </p>
-            {renderUserList("app")}
-          </>
-        )}
-
-        {nav === "presentations" && (
-          <>
-            <h1 className="adm-h1">Presentations</h1>
-            <div className="glass-panel adm-section">
-              <p className="adm-muted">
-                Cloud deck count: <strong style={{ color: "#e8eaed" }}>{stats?.presentationsCount ?? "—"}</strong>
+          {nav === "gdid" && (
+            <>
+              <h1 className="hd-h1">GlassDeckID</h1>
+              <p className="hd-muted" style={{ marginBottom: 16 }}>
+                Identities for /login and /gdid · display as GDID · username
               </p>
-            </div>
-          </>
-        )}
+              {UserTable("gdid")}
+            </>
+          )}
 
-        {nav === "settings" && (
-          <>
-            <h1 className="adm-h1">Settings</h1>
-            <div className="glass-panel adm-section adm-muted" style={{ lineHeight: 1.8 }}>
-              <p>
-                <strong style={{ color: "#e8eaed" }}>Admin:</strong> /admin
+          {nav === "app-users" && (
+            <>
+              <h1 className="hd-h1">App users</h1>
+              <p className="hd-muted" style={{ marginBottom: 16 }}>
+                Email accounts from /register
               </p>
-              <p>
-                <strong style={{ color: "#e8eaed" }}>GDID portal:</strong> /gdid
-              </p>
-              <p>
-                <strong style={{ color: "#e8eaed" }}>Login:</strong> /login (GDID or email)
-              </p>
-            </div>
-          </>
-        )}
-      </main>
+              {UserTable("app")}
+            </>
+          )}
 
-      <AdminStyles />
+          {nav === "presentations" && (
+            <>
+              <h1 className="hd-h1">Presentations</h1>
+              <div className="hd-kpi-row">
+                <div className="hd-kpi">
+                  <div className="hd-kpi-label">Cloud decks</div>
+                  <div className="hd-kpi-value">{stats?.presentationsCount ?? "—"}</div>
+                  <div className="hd-kpi-bar blue" />
+                </div>
+              </div>
+            </>
+          )}
+
+          {nav === "settings" && (
+            <>
+              <h1 className="hd-h1">Settings</h1>
+              <div className="hd-card hd-muted" style={{ lineHeight: 1.8 }}>
+                <p>
+                  <strong style={{ color: "#e8eaed" }}>Admin</strong> · /admin
+                </p>
+                <p>
+                  <strong style={{ color: "#e8eaed" }}>GDID portal</strong> · /gdid
+                </p>
+                <p>
+                  <strong style={{ color: "#e8eaed" }}>Login</strong> · /login (GDID or email)
+                </p>
+              </div>
+            </>
+          )}
+        </main>
+      </div>
+      <Styles />
     </div>
   );
 }
 
-function AdminStyles() {
+function Styles() {
   return (
     <style jsx global>{`
-      .adm-root {
-        min-height: 100vh;
-        color: #e8eaed;
-        font-family: system-ui, -apple-system, Segoe UI, sans-serif;
-        position: relative;
-      }
-      .adm-center {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        padding: 24px;
-      }
-      .adm-bg {
-        position: fixed;
-        inset: 0;
-        z-index: 0;
-        background:
-          radial-gradient(ellipse 70% 50% at 15% 20%, rgba(37, 99, 235, 0.28), transparent 55%),
-          radial-gradient(ellipse 60% 40% at 85% 80%, rgba(99, 102, 241, 0.2), transparent 50%),
-          #05070d;
-      }
-      .adm-shell {
-        display: flex;
-        min-height: 100vh;
-      }
-      .adm-sidebar {
-        position: relative;
-        z-index: 1;
-        width: 230px;
-        flex-shrink: 0;
-        margin: 12px;
-        border-radius: 16px;
-        display: flex;
-        flex-direction: column;
-        overflow: hidden;
-      }
-      .adm-sidebar-brand {
-        padding: 18px 16px;
-        font-weight: 700;
-        font-size: 14px;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-      }
-      .adm-nav {
-        padding: 10px 8px;
-        flex: 1;
-      }
-      .adm-nav-item {
-        display: block;
-        width: 100%;
-        text-align: left;
-        padding: 10px 12px;
-        margin-bottom: 3px;
-        border: none;
-        border-radius: 10px;
-        background: transparent;
-        color: rgba(232, 234, 237, 0.55);
-        font-size: 13px;
-        font-weight: 500;
-        cursor: pointer;
-      }
-      .adm-nav-item:hover {
-        background: rgba(255, 255, 255, 0.05);
-        color: #e8eaed;
-      }
-      .adm-nav-item.active {
-        background: rgba(59, 130, 246, 0.2);
-        color: #fff;
-        font-weight: 600;
-      }
-      .adm-sidebar-foot {
-        padding: 12px;
-        border-top: 1px solid rgba(255, 255, 255, 0.08);
-        display: flex;
-        flex-direction: column;
-        gap: 6px;
-        font-size: 12px;
-      }
-      .adm-sidebar-foot a {
-        color: rgba(232, 234, 237, 0.55);
-      }
-      .adm-sidebar-foot a:hover {
-        color: #93c5fd;
-      }
-      .adm-main {
-        position: relative;
-        z-index: 1;
-        flex: 1;
-        padding: 28px 22px;
-        overflow: auto;
-      }
-      .adm-h1 {
-        font-size: 22px;
-        font-weight: 700;
-        margin-bottom: 4px;
-      }
-      .adm-h2 {
-        font-size: 14px;
-        font-weight: 600;
-        margin-bottom: 12px;
-      }
-      .adm-muted {
-        color: rgba(232, 234, 237, 0.55);
-        font-size: 13px;
-      }
-      .adm-error {
-        color: #f87171;
-        font-size: 13px;
-      }
-      .adm-stats {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-        gap: 12px;
-        margin-bottom: 16px;
-      }
-      .adm-stat {
-        padding: 16px;
-        border-radius: 14px;
-      }
-      .adm-stat-n {
-        font-size: 26px;
-        font-weight: 700;
-        margin-top: 4px;
-      }
-      .adm-section {
-        padding: 16px;
-        border-radius: 14px;
-        margin-bottom: 16px;
-      }
-      .adm-env-line {
-        font-size: 13px;
-        line-height: 1.85;
-      }
-      .adm-grid2 {
-        display: grid;
-        gap: 10px;
-        grid-template-columns: 1fr 1fr;
-      }
-      .adm-row-between {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-bottom: 10px;
-      }
-      .adm-list {
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-      }
-      .adm-user {
-        padding: 12px 14px;
-        border-radius: 12px;
-        display: flex;
-        flex-wrap: wrap;
-        gap: 10px;
-        justify-content: space-between;
-        align-items: center;
-      }
-      .adm-user-name {
-        font-weight: 600;
-        font-size: 14px;
-      }
-      .adm-actions {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 6px;
-      }
-      .adm-login {
-        position: relative;
-        z-index: 1;
-        width: 100%;
-        max-width: 380px;
-        border-radius: 16px;
-        padding: 2rem;
-      }
-      .adm-login-title {
-        font-weight: 700;
-        font-size: 18px;
-        margin-bottom: 6px;
-      }
-      .adm-label {
-        display: block;
-        font-size: 12px;
-        color: rgba(232, 234, 237, 0.55);
-        margin-bottom: 4px;
-        margin-top: 10px;
-      }
-      .adm-input {
-        width: 100%;
-        padding: 11px 13px;
-        border-radius: 12px;
-        border: 1px solid rgba(255, 255, 255, 0.12);
-        background: rgba(0, 0, 0, 0.35);
-        color: #e8eaed;
-        font-size: 14px;
-        outline: none;
-      }
-      .adm-input:focus {
-        border-color: rgba(96, 165, 250, 0.55);
-        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.18);
-      }
-      .adm-btn {
-        margin-top: 14px;
-        width: 100%;
-        padding: 12px;
-        border: none;
-        border-radius: 12px;
-        background: linear-gradient(135deg, #2563eb, #4f46e5);
-        color: #fff;
-        font-weight: 600;
-        font-size: 14px;
-        cursor: pointer;
-      }
-      .adm-btn:disabled {
-        opacity: 0.6;
-        cursor: not-allowed;
-      }
-      .adm-chip {
-        background: rgba(255, 255, 255, 0.06);
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        color: #e8eaed;
-        border-radius: 999px;
-        padding: 6px 12px;
-        font-size: 12px;
-        cursor: pointer;
-        backdrop-filter: blur(8px);
-      }
-      .adm-chip:hover {
-        background: rgba(255, 255, 255, 0.1);
-      }
-      .glass-panel {
-        background: rgba(15, 23, 42, 0.55) !important;
-        border: 1px solid rgba(255, 255, 255, 0.1) !important;
-        backdrop-filter: blur(20px);
-        -webkit-backdrop-filter: blur(20px);
-        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
-      }
-      @media (max-width: 720px) {
-        .adm-shell {
-          flex-direction: column;
-        }
-        .adm-sidebar {
-          width: auto;
-          margin: 8px;
-        }
-        .adm-grid2 {
-          grid-template-columns: 1fr;
-        }
+      .hd-root { min-height: 100vh; background: #0a0c10; color: #e8eaed; font-family: Inter, system-ui, sans-serif; }
+      .hd-center { display: flex; align-items: center; justify-content: center; padding: 24px; }
+      .hd-shell { display: flex; min-height: 100vh; }
+      .hd-sidebar { width: 240px; flex-shrink: 0; background: #0f1219; border-right: 1px solid #1c2230; display: flex; flex-direction: column; }
+      .hd-logo-row { display: flex; align-items: center; gap: 10px; }
+      .hd-logo-mark { width: 32px; height: 32px; border-radius: 9px; background: linear-gradient(135deg, #3b82f6, #8b5cf6); display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800; color: #fff; }
+      .hd-logo-text { font-weight: 700; font-size: 15px; }
+      .hd-nav-label { padding: 8px 18px 4px; font-size: 10px; letter-spacing: 1px; color: #6b7280; font-weight: 600; }
+      .hd-nav { padding: 6px 10px; flex: 1; }
+      .hd-nav-item { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 10px 12px; margin-bottom: 2px; border: none; border-radius: 10px; background: transparent; color: #9ca3af; font-size: 13px; cursor: pointer; }
+      .hd-nav-item:hover { background: #171b26; color: #e8eaed; }
+      .hd-nav-item.active { background: #1a2234; color: #fff; box-shadow: inset 3px 0 0 #3b82f6; }
+      .hd-nav-ico { width: 18px; text-align: center; }
+      .hd-sidebar-foot { padding: 12px; border-top: 1px solid #1c2230; display: flex; flex-direction: column; gap: 6px; font-size: 12px; }
+      .hd-sidebar-foot a { color: #9ca3af; }
+      .hd-content { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+      .hd-topbar { height: 56px; border-bottom: 1px solid #1c2230; display: flex; align-items: center; justify-content: space-between; padding: 0 20px; background: #0f1219; gap: 12px; }
+      .hd-breadcrumb { font-size: 13px; color: #9ca3af; }
+      .hd-breadcrumb span { margin: 0 6px; opacity: 0.5; }
+      .hd-top-right { display: flex; align-items: center; gap: 10px; }
+      .hd-user-pill { background: #171b26; border: 1px solid #2a3142; border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 600; }
+      .hd-main { padding: 22px 20px 40px; overflow: auto; }
+      .hd-h1 { font-size: 22px; font-weight: 700; margin-bottom: 4px; }
+      .hd-muted { color: #9ca3af; font-size: 13px; }
+      .hd-err { color: #f87171; font-size: 13px; margin-top: 8px; }
+      .hd-kpi-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; margin-bottom: 16px; }
+      .hd-kpi { background: #12161f; border: 1px solid #1c2230; border-radius: 14px; padding: 16px; position: relative; overflow: hidden; }
+      .hd-kpi-label { font-size: 12px; color: #9ca3af; }
+      .hd-kpi-value { font-size: 28px; font-weight: 700; margin-top: 6px; }
+      .hd-kpi-bar { position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; }
+      .hd-kpi-bar.blue { background: linear-gradient(90deg, #3b82f6, transparent); }
+      .hd-kpi-bar.green { background: linear-gradient(90deg, #22c55e, transparent); }
+      .hd-kpi-bar.purple { background: linear-gradient(90deg, #a855f7, transparent); }
+      .hd-card { background: #12161f; border: 1px solid #1c2230; border-radius: 14px; padding: 16px; margin-bottom: 12px; }
+      .hd-card-title { font-size: 14px; font-weight: 600; margin-bottom: 12px; }
+      .hd-env-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+      .hd-env-item { font-size: 13px; display: flex; gap: 8px; align-items: center; }
+      .hd-env-item .ok { color: #4ade80; }
+      .hd-env-item .bad { color: #f87171; }
+      .hd-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+      .hd-input { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid #2a3142; background: #0b0d12; color: #e8eaed; font-size: 13px; outline: none; }
+      .hd-input:focus { border-color: #3b82f6; }
+      .hd-search { max-width: 200px; }
+      .hd-label { display: block; font-size: 12px; color: #9ca3af; margin: 10px 0 4px; }
+      .hd-btn { width: 100%; margin-top: 14px; padding: 11px 16px; border: none; border-radius: 10px; background: linear-gradient(135deg, #2563eb, #7c3aed); color: #fff; font-weight: 600; font-size: 13px; cursor: pointer; }
+      .hd-btn:disabled { opacity: 0.6; }
+      .hd-chip { background: #171b26; border: 1px solid #2a3142; color: #e8eaed; border-radius: 999px; padding: 7px 12px; font-size: 12px; cursor: pointer; }
+      .hd-login { width: 100%; max-width: 380px; background: #12161f; border: 1px solid #1c2230; border-radius: 16px; padding: 28px 24px; }
+      .hd-table-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+      .hd-table-wrap { overflow-x: auto; }
+      .hd-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+      .hd-table th { text-align: left; padding: 10px 12px; color: #9ca3af; font-weight: 600; border-bottom: 1px solid #1c2230; white-space: nowrap; }
+      .hd-table td { padding: 12px; border-bottom: 1px solid #151922; vertical-align: middle; }
+      .hd-table tr:hover td { background: rgba(255, 255, 255, 0.02); }
+      .hd-name-cell { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+      .hd-avatar { width: 28px; height: 28px; border-radius: 50%; background: linear-gradient(135deg, #3b82f6, #8b5cf6); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; }
+      .hd-badge { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+      .hd-badge.green { background: rgba(34, 197, 94, 0.15); color: #4ade80; }
+      .hd-badge.red { background: rgba(248, 113, 113, 0.15); color: #f87171; }
+      .hd-badge.blue { background: rgba(59, 130, 246, 0.15); color: #60a5fa; }
+      .hd-badge.gray { background: rgba(156, 163, 175, 0.12); color: #9ca3af; }
+      .hd-row-actions { display: flex; gap: 6px; }
+      .hd-icon-btn { width: 28px; height: 28px; border-radius: 8px; border: 1px solid #2a3142; background: #0b0d12; color: #e8eaed; cursor: pointer; font-size: 13px; }
+      .hd-icon-btn.danger { color: #f87171; }
+      @media (max-width: 800px) {
+        .hd-shell { flex-direction: column; }
+        .hd-sidebar { width: 100%; border-right: none; border-bottom: 1px solid #1c2230; }
+        .hd-form-grid { grid-template-columns: 1fr; }
       }
     `}</style>
   );
