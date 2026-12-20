@@ -2,288 +2,280 @@
 
 import { useSession } from "next-auth/react";
 import Link from "next/link";
+import NetworkBackground from "@/components/NetworkBackground";
 
 export default function Home() {
   const { data: session, status } = useSession();
   const loggedIn = status === "authenticated" && !!session;
-  const primaryHref = loggedIn ? "/app" : "/register";
-  const primaryLabel = loggedIn ? "Open editor" : "Get started";
+  const startHref = loggedIn ? "/app" : "/register";
 
   return (
-    <div className="lp">
-      <header className="lp-nav">
-        <Link href="/" className="lp-brand">
-          <span className="lp-mark" aria-hidden />
-          GlassDeck
-        </Link>
-        <nav className="lp-links">
-          <a href="#features">Features</a>
-          <a href="#about">About</a>
-          <Link href="/legal">Legal</Link>
-        </nav>
-        <div className="lp-nav-actions">
-          {!loggedIn && (
-            <Link href="/login" className="lp-btn-ghost">
-              Sign in
-            </Link>
-          )}
-          <Link href={primaryHref} className="lp-btn">
-            {primaryLabel}
-          </Link>
-        </div>
-      </header>
+    <div className="beta-lp">
+      <NetworkBackground />
 
-      <main>
-        <section className="lp-hero">
-          <p className="lp-badge">Von Schüler für Schüler</p>
+      <div className="beta-lp-inner">
+        <header className="beta-nav">
+          <Link href="/" className="beta-brand">
+            <span className="beta-logo" aria-hidden />
+            GlassDeck
+            <span className="beta-pill">Beta</span>
+          </Link>
+
+          <div className="beta-nav-right">
+            {!loggedIn && (
+              <Link href="/login" className="beta-link">
+                Sign in
+              </Link>
+            )}
+            <Link href={startHref} className="beta-cta">
+              {loggedIn ? "Open app" : "Join the beta"}
+            </Link>
+          </div>
+        </header>
+
+        <main className="beta-main">
+          <div className="beta-status">
+            <span className="beta-dot" />
+            Public beta · early access
+          </div>
+
           <h1>
             Presentations
             <br />
-            without the bloat.
+            for the browser.
           </h1>
-          <p className="lp-lead">
-            GlassDeck is a small web tool for school and class decks. Build slides in the browser,
-            save them to your account, present from a link — no install, no Office subscription.
+
+          <p className="beta-sub">
+            GlassDeck is a new web tool for slides — still in beta.
+            Things will change. Feedback helps shape what comes next.
           </p>
-          <div className="lp-actions">
-            <Link href={primaryHref} className="lp-btn lp-btn-lg">
-              {loggedIn ? "Back to editor" : "Create free account"}
+
+          <p className="beta-student">Von Schüler für Schüler</p>
+
+          <div className="beta-actions">
+            <Link href={startHref} className="beta-cta beta-cta-lg">
+              {loggedIn ? "Continue to editor" : "Start free in beta"}
             </Link>
-            <a href="#features" className="lp-text-link">
-              What it can do
-            </a>
+            <Link href="/legal" className="beta-link muted">
+              Legal
+            </Link>
           </div>
-        </section>
 
-        <section className="lp-panel" id="features">
-          <h2>What you get</h2>
-          <ul className="lp-list">
-            <li>
-              <strong>Editor in the browser</strong>
-              <span>Slides, themes, notes, images — works on laptop and phone.</span>
-            </li>
-            <li>
-              <strong>Present mode</strong>
-              <span>Fullscreen with keyboard shortcuts. Arrow keys, Space, Esc.</span>
-            </li>
-            <li>
-              <strong>Cloud per account</strong>
-              <span>Sign in once, open your decks on another device.</span>
-            </li>
-            <li>
-              <strong>Own file format</strong>
-              <span>Download as .gd / .gdf when you want a local copy.</span>
-            </li>
-          </ul>
-        </section>
+          <div className="beta-card">
+            <div className="beta-card-row">
+              <span className="beta-k">Status</span>
+              <span>Beta — not a finished product</span>
+            </div>
+            <div className="beta-card-row">
+              <span className="beta-k">Who</span>
+              <span>Made by students, for students</span>
+            </div>
+            <div className="beta-card-row">
+              <span className="beta-k">What works</span>
+              <span>Edit · present · save · download .gd</span>
+            </div>
+            <div className="beta-card-row">
+              <span className="beta-k">Expect</span>
+              <span>Bugs, missing features, fast updates</span>
+            </div>
+          </div>
+        </main>
 
-        <section className="lp-panel" id="about">
-          <h2>Built by students</h2>
-          <p>
-            GlassDeck is a student project — made because school presentations should not need a
-            heavy desktop app. We keep the UI simple on purpose.
-          </p>
-          <p className="lp-note">Von Schüler für Schüler · Made by students, for students.</p>
-        </section>
-
-        <section className="lp-cta">
-          <h2>{loggedIn ? "Continue where you left off" : "Try it in a few minutes"}</h2>
-          <p>
-            {loggedIn
-              ? "Your presentations are in the editor."
-              : "Register with email, create a deck, hit Present."}
-          </p>
-          <Link href={primaryHref} className="lp-btn lp-btn-lg">
-            {primaryLabel}
-          </Link>
-        </section>
-      </main>
-
-      <footer className="lp-footer">
-        <span>© {new Date().getFullYear()} GlassDeck</span>
-        <span className="lp-footer-right">
+        <footer className="beta-foot">
+          <span>© {new Date().getFullYear()} GlassDeck · Beta</span>
           <Link href="/legal">Legal</Link>
-          <span>Von Schüler für Schüler</span>
-        </span>
-      </footer>
+        </footer>
+      </div>
 
       <style>{`
-        .lp {
+        .beta-lp {
+          position: relative;
+          min-height: 100vh;
+          color: #e9eef7;
+          font-family: "DM Sans", system-ui, -apple-system, sans-serif;
+        }
+        .beta-lp-inner {
           position: relative;
           z-index: 1;
           min-height: 100vh;
-          background: #0e1116;
-          color: #e8edf4;
-          font-family: "DM Sans", system-ui, sans-serif;
-        }
-        .lp-nav {
-          max-width: 880px;
+          display: flex;
+          flex-direction: column;
+          max-width: 720px;
           margin: 0 auto;
-          padding: 18px 20px;
+          padding: 0 20px;
+          background: linear-gradient(
+            180deg,
+            rgba(7, 9, 13, 0.55) 0%,
+            rgba(7, 9, 13, 0.72) 45%,
+            rgba(7, 9, 13, 0.88) 100%
+          );
+        }
+        .beta-nav {
           display: flex;
           align-items: center;
-          gap: 16px;
+          justify-content: space-between;
+          padding: 22px 0 8px;
+          gap: 12px;
         }
-        .lp-brand {
+        .beta-brand {
           display: inline-flex;
           align-items: center;
           gap: 8px;
+          text-decoration: none;
+          color: #f2f5fa;
           font-weight: 700;
           font-size: 15px;
-          text-decoration: none;
-          color: #e8edf4;
         }
-        .lp-mark {
-          width: 14px;
-          height: 14px;
-          border-radius: 3px;
-          background: #3d8bfd;
-          box-shadow: 4px 4px 0 #1f5fbf;
+        .beta-logo {
+          width: 12px;
+          height: 12px;
+          border-radius: 2px;
+          background: #4d8dff;
+          box-shadow: 3px 3px 0 #1e4f9e;
         }
-        .lp-links {
+        .beta-pill {
+          font-size: 10px;
+          font-weight: 700;
+          letter-spacing: 0.06em;
+          text-transform: uppercase;
+          color: #0b1220;
+          background: #7db0ff;
+          padding: 2px 7px;
+          border-radius: 999px;
+        }
+        .beta-nav-right {
           display: flex;
-          gap: 16px;
-          margin-left: 12px;
-          font-size: 13px;
-          color: #8b97a8;
-        }
-        .lp-links a { text-decoration: none; }
-        .lp-links a:hover { color: #e8edf4; }
-        .lp-nav-actions {
-          margin-left: auto;
-          display: flex;
-          gap: 8px;
           align-items: center;
+          gap: 12px;
         }
-        .lp-btn {
+        .beta-link {
+          color: #c5d0e0;
+          font-size: 13px;
+          text-decoration: none;
+        }
+        .beta-link:hover { color: #fff; }
+        .beta-link.muted { color: #8a96a8; }
+        .beta-cta {
           display: inline-flex;
           align-items: center;
           justify-content: center;
           padding: 8px 14px;
-          border-radius: 7px;
+          border-radius: 8px;
           background: #3d8bfd;
           color: #fff;
           font-size: 13px;
           font-weight: 600;
           text-decoration: none;
-          border: none;
+          border: 1px solid rgba(255,255,255,0.08);
         }
-        .lp-btn:hover { background: #5ca0ff; }
-        .lp-btn-lg { padding: 12px 18px; font-size: 14px; }
-        .lp-btn-ghost {
-          padding: 8px 12px;
-          border-radius: 7px;
-          border: 1px solid #2a3340;
-          color: #c5cedb;
-          font-size: 13px;
-          text-decoration: none;
+        .beta-cta:hover { background: #5ca0ff; }
+        .beta-cta-lg {
+          padding: 12px 18px;
+          font-size: 14px;
         }
-        .lp-btn-ghost:hover { border-color: #5c6778; }
-        .lp-hero {
-          max-width: 880px;
-          margin: 0 auto;
-          padding: 48px 20px 32px;
+        .beta-main {
+          flex: 1;
+          display: flex;
+          flex-direction: column;
+          justify-content: center;
+          padding: 32px 0 40px;
         }
-        .lp-badge {
-          display: inline-block;
+        .beta-status {
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+          width: fit-content;
           font-size: 12px;
           font-weight: 600;
-          letter-spacing: 0.02em;
-          color: #0e1116;
-          background: #e8edf4;
-          padding: 5px 10px;
+          color: #9eb6d8;
+          border: 1px solid rgba(125, 176, 255, 0.28);
+          background: rgba(61, 139, 253, 0.08);
+          padding: 6px 11px;
           border-radius: 999px;
-          margin-bottom: 20px;
+          margin-bottom: 22px;
         }
-        .lp-hero h1 {
-          font-size: clamp(2.4rem, 7vw, 3.6rem);
-          line-height: 1.08;
+        .beta-dot {
+          width: 7px;
+          height: 7px;
+          border-radius: 50%;
+          background: #5b9dff;
+          box-shadow: 0 0 0 4px rgba(91, 157, 255, 0.18);
+          animation: betaPulse 1.8s ease-in-out infinite;
+        }
+        @keyframes betaPulse {
+          0%, 100% { opacity: 1; }
+          50% { opacity: 0.45; }
+        }
+        .beta-main h1 {
+          font-size: clamp(2.5rem, 8vw, 3.75rem);
+          line-height: 1.05;
+          letter-spacing: -0.035em;
           font-weight: 700;
-          letter-spacing: -0.03em;
           margin-bottom: 16px;
         }
-        .lp-lead {
-          max-width: 32rem;
+        .beta-sub {
+          max-width: 28rem;
           font-size: 1.05rem;
-          line-height: 1.6;
-          color: #8b97a8;
-          margin-bottom: 24px;
+          line-height: 1.55;
+          color: #9aa6b8;
+          margin-bottom: 10px;
         }
-        .lp-actions {
+        .beta-student {
+          font-size: 13px;
+          font-weight: 600;
+          color: #c5d0e0;
+          margin-bottom: 26px;
+        }
+        .beta-actions {
           display: flex;
           flex-wrap: wrap;
           gap: 14px;
           align-items: center;
+          margin-bottom: 28px;
         }
-        .lp-text-link {
-          color: #8b97a8;
-          font-size: 14px;
-          text-decoration: none;
+        .beta-card {
+          border: 1px solid rgba(255,255,255,0.08);
+          background: rgba(12, 16, 24, 0.72);
+          border-radius: 12px;
+          padding: 6px 0;
+          backdrop-filter: blur(8px);
         }
-        .lp-text-link:hover { color: #e8edf4; }
-        .lp-panel {
-          max-width: 880px;
-          margin: 0 auto;
-          padding: 36px 20px;
-          border-top: 1px solid #232a35;
-        }
-        .lp-panel h2 {
-          font-size: 1.25rem;
-          font-weight: 650;
-          margin-bottom: 14px;
-        }
-        .lp-panel p {
-          color: #8b97a8;
-          line-height: 1.6;
-          max-width: 34rem;
-          font-size: 15px;
-        }
-        .lp-list {
-          list-style: none;
+        .beta-card-row {
           display: grid;
-          gap: 14px;
-          margin-top: 8px;
+          grid-template-columns: 110px 1fr;
+          gap: 10px;
+          padding: 10px 16px;
+          font-size: 13.5px;
+          color: #c5d0e0;
+          border-top: 1px solid rgba(255,255,255,0.05);
         }
-        .lp-list li {
-          display: grid;
-          gap: 3px;
-          padding: 14px 16px;
-          border: 1px solid #2a3340;
-          border-radius: 10px;
-          background: #161b22;
+        .beta-card-row:first-child { border-top: none; }
+        .beta-k {
+          color: #7d8a9c;
+          font-weight: 600;
+          font-size: 12px;
+          text-transform: uppercase;
+          letter-spacing: 0.04em;
         }
-        .lp-list strong { font-size: 14px; font-weight: 600; }
-        .lp-list span { font-size: 13.5px; color: #8b97a8; line-height: 1.45; }
-        .lp-note {
-          margin-top: 14px;
-          font-size: 13px;
-          color: #5c6778;
-        }
-        .lp-cta {
-          max-width: 880px;
-          margin: 12px auto 28px;
-          padding: 28px 20px;
-          text-align: center;
-          border-top: 1px solid #232a35;
-        }
-        .lp-cta h2 { font-size: 1.3rem; margin-bottom: 8px; }
-        .lp-cta p { color: #8b97a8; margin-bottom: 18px; font-size: 14px; }
-        .lp-footer {
-          max-width: 880px;
-          margin: 0 auto;
-          padding: 20px;
+        .beta-foot {
           display: flex;
           justify-content: space-between;
           gap: 12px;
           flex-wrap: wrap;
+          padding: 18px 0 24px;
           font-size: 12px;
-          color: #5c6778;
-          border-top: 1px solid #232a35;
+          color: #6b7688;
+          border-top: 1px solid rgba(255,255,255,0.06);
         }
-        .lp-footer a { color: #8b97a8; text-decoration: none; }
-        .lp-footer-right { display: flex; gap: 14px; flex-wrap: wrap; }
-        @media (max-width: 640px) {
-          .lp-links { display: none; }
+        .beta-foot a {
+          color: #8a96a8;
+          text-decoration: none;
+        }
+        @media (max-width: 520px) {
+          .beta-card-row {
+            grid-template-columns: 1fr;
+            gap: 2px;
+          }
         }
       `}</style>
     </div>

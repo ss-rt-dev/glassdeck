@@ -3,16 +3,16 @@ import "./globals.css";
 import Providers from "@/components/Providers";
 
 export const metadata: Metadata = {
-  title: "GlassDeck – Web Presentations",
+  title: "GlassDeck (Beta) – Web Presentations",
   description:
-    "Modern web presentations with a glass look. Open a link and present in the browser — no download.",
+    "GlassDeck is in public beta. Browser presentations by students, for students — edit, present, save.",
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,
-  themeColor: "#0f1115",
+  themeColor: "#07090d",
 };
 
 export default function RootLayout({
