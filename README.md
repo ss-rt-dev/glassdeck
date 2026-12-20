@@ -62,6 +62,8 @@ Vercel erkennt Next.js automatisch.
 6. Werte in `.env.local` / Vercel eintragen
 7. Neu deployen
 
+https://github.com/ss-rt-dev/glassdeck/blob/3511ebe2846656c36790952782ff682b81177b06/MICROSOFT_SETUP.md
+
 ## Lizenz
 
 MIT
