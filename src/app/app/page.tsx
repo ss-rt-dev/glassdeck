@@ -6,8 +6,7 @@ import { useEffect, useState, useCallback, useRef, Suspense } from "react";
 import { v4 as uuid } from "uuid";
 import { Slide, Presentation } from "@/lib/types";
 import {
-  loadPresentationsLocal,
-  createPresentation,
+  createPresentationAndSync,
   getPresentation,
   upsertPresentation,
   deletePresentation,
@@ -66,6 +65,7 @@ function AppContent() {
   const [globalAnimation, setGlobalAnimation] = useState("appear");
   const [locale, setLocale] = useState<Locale>("en");
   const [cloudOn, setCloudOn] = useState(false);
+  const [creating, setCreating] = useState(false);
 
   const titleRef = useRef<HTMLDivElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -80,7 +80,6 @@ function AppContent() {
   useEffect(() => { setLocale(detectLocale()); }, []);
   useEffect(() => { if (status === "unauthenticated") router.replace("/login"); }, [status, router]);
 
-  // Bind local storage to this user so accounts never share decks in the browser
   useEffect(() => {
     if (status !== "authenticated") return;
     setActiveUser(userId);
@@ -90,19 +89,19 @@ function AppContent() {
     const { cloud, presentations: list } = await syncFromCloud();
     setCloudOn(cloud);
     setPresentations(list);
+    return list;
   }, []);
 
   useEffect(() => {
     if (status !== "authenticated" || !userId) return;
     setActiveUser(userId);
     (async () => {
-      await refreshList();
+      const list = await refreshList();
       if (presId) {
-        // Prefer cloud-synced local cache for this user only
-        let p = getPresentation(presId);
+        let p = getPresentation(presId) || list.find((x) => x.id === presId) || null;
         if (!p) {
-          await refreshList();
-          p = getPresentation(presId);
+          const again = await refreshList();
+          p = getPresentation(presId) || again.find((x) => x.id === presId) || null;
         }
         if (p) {
           setPres(p);
@@ -111,6 +110,9 @@ function AppContent() {
           loadedIndexRef.current = -1;
           if (p.themeId) setThemeId(p.themeId);
         } else {
+          // Don't bounce away immediately if we just created — keep dashboard
+          setView("dashboard");
+          setPres(null);
           router.replace("/app");
         }
       } else {
@@ -128,8 +130,7 @@ function AppContent() {
   const save = useCallback((updated: Presentation) => {
     setPres(updated);
     upsertPresentation(updated);
-    refreshList();
-  }, [refreshList]);
+  }, []);
 
   const saveCurrent = useCallback(() => {
     if (!pres) return pres;
@@ -181,10 +182,21 @@ function AppContent() {
     return () => clearTimeout(timer);
   }, [currentIndex, pres, view, presentMode]);
 
-  function handleNew() {
-    const p = createPresentation(t(locale, "untitled"));
-    refreshList();
-    router.push(`/app?id=${p.id}`);
+  async function handleNew() {
+    if (creating) return;
+    setCreating(true);
+    try {
+      setActiveUser(userId);
+      const p = await createPresentationAndSync(t(locale, "untitled"));
+      setPresentations((prev) => [p, ...prev.filter((x) => x.id !== p.id)]);
+      setPres(p);
+      setView("editor");
+      setCurrentIndex(0);
+      loadedIndexRef.current = -1;
+      router.push(`/app?id=${p.id}`);
+    } finally {
+      setCreating(false);
+    }
   }
 
   function addSlide() {
@@ -235,7 +247,7 @@ function AppContent() {
     const file = e.target.files?.[0];
     if (!file) return;
     const reader = new FileReader();
-    reader.onload = (ev) => {
+    reader.onload = async (ev) => {
       try {
         const src = parseGlassDeckImport(ev.target?.result as string);
         const imported: Presentation = {
@@ -244,7 +256,7 @@ function AppContent() {
           ownerId: userId || undefined,
         };
         upsertPresentation(imported);
-        refreshList();
+        setPresentations((prev) => [imported, ...prev]);
         router.push(`/app?id=${imported.id}`);
         toast(t(locale, "imported"));
       } catch { toast(t(locale, "importFailed")); }
@@ -337,8 +349,8 @@ function AppContent() {
             <LanguageSwitcher locale={locale} onChange={(l) => { setLocale(l); saveLocale(l); }} />
             <span className={`gd-chip${cloudOn ? " on" : ""}`}>{cloudOn ? t(locale, "cloud") : t(locale, "local")}</span>
             <button onClick={() => fileInputRef.current?.click()} className="gd-ghost-btn">{t(locale, "importGd")}</button>
-            <button onClick={handleNew} className="gd-present-btn">{t(locale, "new")}</button>
-            <div onClick={() => signOut({ callbackUrl: "/login" })} title={t(locale, "signOut")} style={{ width: 32, height: 32, borderRadius: "50%", background: "linear-gradient(135deg,#3b82f6,#6366f1)", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 600, fontSize: 12, cursor: "pointer", boxShadow: "0 6px 16px rgba(59,130,246,.35)" }}>
+            <button onClick={handleNew} className="gd-present-btn" disabled={creating}>{creating ? "…" : t(locale, "new")}</button>
+            <div onClick={() => signOut({ callbackUrl: "/login" })} title={t(locale, "signOut")} style={{ width: 32, height: 32, borderRadius: "50%", background: "linear-gradient(135deg,#3b82f6,#6366f1)", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 600, fontSize: 12, cursor: "pointer" }}>
               {(session?.user?.name || "U")[0].toUpperCase()}
             </div>
           </div>
@@ -348,9 +360,9 @@ function AppContent() {
             <h1 style={{ fontSize: 24, fontWeight: 700, marginBottom: 6, letterSpacing: -0.3 }}>{t(locale, "presentations")}</h1>
             <p style={{ color: "var(--text-muted)", marginBottom: 22, fontSize: 14 }}>{t(locale, "subtitle")}</p>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(210px, 1fr))", gap: 16 }}>
-              <button onClick={handleNew} className="glass" style={{ aspectRatio: "16/10", borderRadius: 14, cursor: "pointer", color: "var(--text-muted)", fontSize: 13, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 8 }}>
+              <button onClick={handleNew} className="glass" disabled={creating} style={{ aspectRatio: "16/10", borderRadius: 14, cursor: "pointer", color: "var(--text-muted)", fontSize: 13, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 8 }}>
                 <span style={{ fontSize: 30, color: "#60a5fa" }}>+</span>
-                {t(locale, "newPresentation")}
+                {creating ? "…" : t(locale, "newPresentation")}
               </button>
               {presentations.map((p) => (
                 <div key={p.id} onClick={() => router.push(`/app?id=${p.id}`)} className="glass" style={{ aspectRatio: "16/10", borderRadius: 14, cursor: "pointer", display: "flex", flexDirection: "column", overflow: "hidden" }}>

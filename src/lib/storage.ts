@@ -12,33 +12,18 @@ function storageKey(userId?: string | null) {
   return id ? `${BASE_KEY}:${id}` : `${BASE_KEY}:anon`;
 }
 
-/** Call when session user is known (login / app load). Switches local cache to that user. */
 export function setActiveUser(userId: string | null | undefined) {
   if (typeof window === "undefined") {
     activeUserId = userId || null;
     return;
   }
   const next = userId || null;
-  const prev = localStorage.getItem(ACTIVE_USER_KEY);
-
   activeUserId = next;
+  if (next) localStorage.setItem(ACTIVE_USER_KEY, next);
+  else localStorage.removeItem(ACTIVE_USER_KEY);
 
-  if (next) {
-    localStorage.setItem(ACTIVE_USER_KEY, next);
-  } else {
-    localStorage.removeItem(ACTIVE_USER_KEY);
-  }
-
-  // User switched → do not keep previous user's list in memory via the shared key
-  if (prev && next && prev !== next) {
-    // leave other user's data under their own key; current key starts empty unless already filled
-  }
-
-  // One-time: do NOT migrate legacy shared v2 bag into a real user (that caused the leak)
-  // Optionally clear legacy shared key after first scoped write
   try {
     if (next && localStorage.getItem(LEGACY_KEY)) {
-      // Keep legacy only for anon recovery; remove so it cannot re-merge
       localStorage.removeItem(LEGACY_KEY);
     }
   } catch {
@@ -76,6 +61,19 @@ export function getPresentation(id: string): Presentation | null {
   return loadPresentationsLocal().find((p) => p.id === id) || null;
 }
 
+async function postPresentation(pres: Presentation) {
+  if (typeof window === "undefined") return;
+  try {
+    await fetch("/api/presentations", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ presentation: pres }),
+    });
+  } catch {
+    /* offline / server error — local still kept */
+  }
+}
+
 export function createPresentation(title = "Untitled presentation"): Presentation {
   const pres: Presentation = {
     id: uuid(),
@@ -87,6 +85,17 @@ export function createPresentation(title = "Untitled presentation"): Presentatio
   const list = loadPresentationsLocal();
   list.unshift(pres);
   savePresentationsLocal(list);
+  // fire-and-forget cloud save
+  void postPresentation(pres);
+  return pres;
+}
+
+/** Create + wait for cloud upsert so sync won't drop it. */
+export async function createPresentationAndSync(
+  title = "Untitled presentation"
+): Promise<Presentation> {
+  const pres = createPresentation(title);
+  await postPresentation(pres);
   return pres;
 }
 
@@ -103,6 +112,7 @@ export function duplicatePresentation(id: string): Presentation | null {
   const list = loadPresentationsLocal();
   list.unshift(copy);
   savePresentationsLocal(list);
+  void postPresentation(copy);
   return copy;
 }
 
@@ -114,13 +124,7 @@ export function upsertPresentation(pres: Presentation) {
   if (idx >= 0) list[idx] = pres;
   else list.unshift(pres);
   savePresentationsLocal(list);
-  if (typeof window !== "undefined") {
-    fetch("/api/presentations", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ presentation: pres }),
-    }).catch(() => {});
-  }
+  void postPresentation(pres);
   return pres;
 }
 
@@ -128,36 +132,57 @@ export function deletePresentation(id: string) {
   const list = loadPresentationsLocal().filter((p) => p.id !== id);
   savePresentationsLocal(list);
   if (typeof window !== "undefined") {
-    fetch(`/api/presentations?id=${encodeURIComponent(id)}`, { method: "DELETE" }).catch(() => {});
+    fetch(`/api/presentations?id=${encodeURIComponent(id)}`, { method: "DELETE" }).catch(
+      () => {}
+    );
   }
 }
 
+function mergeByUpdatedAt(local: Presentation[], cloud: Presentation[]): Presentation[] {
+  const map = new Map<string, Presentation>();
+  for (const p of cloud) map.set(p.id, p);
+  for (const p of local) {
+    const existing = map.get(p.id);
+    if (!existing) {
+      // Keep local-only decks (just created, not yet in cloud response)
+      map.set(p.id, p);
+    } else {
+      const localT = new Date(p.updatedAt).getTime();
+      const cloudT = new Date(existing.updatedAt).getTime();
+      if (localT > cloudT) map.set(p.id, p);
+    }
+  }
+  return Array.from(map.values()).sort(
+    (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
+  );
+}
+
 /**
- * Sync from cloud for the current session user.
- * Cloud list is the source of truth for that user — we do NOT merge another user's local cache.
+ * Sync from cloud and merge with local so newly created decks are not wiped.
  */
 export async function syncFromCloud(): Promise<{
   cloud: boolean;
   presentations: Presentation[];
 }> {
+  const local = loadPresentationsLocal();
   try {
     const res = await fetch("/api/presentations", { cache: "no-store" });
     if (res.status === 401) {
-      return { cloud: false, presentations: loadPresentationsLocal() };
+      return { cloud: false, presentations: local };
     }
     if (!res.ok) {
-      return { cloud: false, presentations: loadPresentationsLocal() };
+      return { cloud: false, presentations: local };
     }
     const data = await res.json();
     if (!data.cloud) {
-      return { cloud: false, presentations: loadPresentationsLocal() };
+      return { cloud: false, presentations: local };
     }
 
     const cloudList: Presentation[] = data.presentations || [];
-    // Replace this user's local cache with cloud (authoritative)
-    savePresentationsLocal(cloudList);
-    return { cloud: true, presentations: cloudList };
+    const merged = mergeByUpdatedAt(local, cloudList);
+    savePresentationsLocal(merged);
+    return { cloud: true, presentations: merged };
   } catch {
-    return { cloud: false, presentations: loadPresentationsLocal() };
+    return { cloud: false, presentations: local };
   }
 }
