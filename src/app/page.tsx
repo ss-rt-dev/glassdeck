@@ -10,314 +10,281 @@ export default function Home() {
   const primaryLabel = loggedIn ? "Open editor" : "Get started";
 
   return (
-    <div className="ay-page">
-      <div className="ay-bg" aria-hidden>
-        <div className="orb orb-a" />
-        <div className="orb orb-b" />
-        <div className="orb orb-c" />
-        <div className="grid-fade" />
-        <svg className="ay-bg-art" viewBox="0 0 1200 800">
-          <path className="curve c1" d="M-50 200C150 80 350 320 550 200S950 40 1250 180" fill="none" strokeWidth="1.2" />
-          <path className="curve c2" d="M-50 420C200 300 400 560 650 420S1000 280 1250 400" fill="none" strokeWidth="1.2" />
-          <path className="curve c3" d="M-50 620C180 520 420 740 700 600S1050 480 1250 620" fill="none" strokeWidth="1.2" />
-        </svg>
-      </div>
-
-      <div className="ay-nav-wrap">
-        <header className="ay-nav anim-fade-down">
-          <div className="ay-brand">
-            <svg width="18" height="18" viewBox="0 0 36 36" fill="none" aria-hidden>
-              <rect x="2" y="2" width="14" height="14" rx="3" fill="#60a5fa" />
-              <rect x="20" y="2" width="14" height="14" rx="3" fill="#3b82f6" />
-              <rect x="2" y="20" width="14" height="14" rx="3" fill="#2563eb" />
-              <rect x="20" y="20" width="14" height="14" rx="3" fill="#1d4ed8" />
-            </svg>
-            GlassDeck
-          </div>
-          <nav className="ay-nav-links">
-            <a href="#features">Features</a>
-            <a href="#present">Present</a>
-            <a href="#cloud">Cloud</a>
-            <a href="#about">About</a>
-          </nav>
-          <Link href={primaryHref} className="ay-btn-primary">
-            {primaryLabel} <span>↗</span>
-          </Link>
-        </header>
-      </div>
-
-      <section className="ay-hero">
-        <p className="ay-kicker anim-fade-up d1">Web presentations</p>
-        <h1 className="ay-h1 anim-fade-up d2">
-          <span className="ay-h1-white">Presentations.</span>
-          <span className="ay-h1-blue">In the browser.</span>
-        </h1>
-        <p className="ay-lead anim-fade-up d3">
-          GlassDeck is a web app for presentations. You edit online, share a link,
-          and present in the browser — without installing anything.
-        </p>
-        <div className="ay-hero-actions anim-fade-up d4">
-          <Link href={primaryHref} className="ay-btn-primary">
-            {loggedIn ? "Continue to editor" : "Start free"} <span>↗</span>
-          </Link>
-          <a href="#features" className="ay-link-ghost">
-            See features <span>↓</span>
-          </a>
-        </div>
-
-        <div className="ay-mock-wrap anim-fade-up d5">
-          <div className="ay-mock">
-            <div className="ay-mock-screen">
-              <div className="ay-mock-top">
-                <span>glassdeck</span>
-                <span className="dim">present · cloud</span>
-              </div>
-              <div className="ay-mock-body">
-                <div className="ay-mock-left">
-                  <div className="ay-mock-label">Preview</div>
-                  <div className="ay-mock-title">Simple and clear.</div>
-                  <p>Themes, animations, and notes. Present from any link.</p>
-                  <span className="ay-mini-pill">Present →</span>
-                </div>
-                <div className="ay-mock-art" aria-hidden>
-                  <div className="blob b1" />
-                  <div className="blob b2" />
-                  <div className="blob b3" />
-                </div>
-              </div>
-            </div>
-          </div>
-          <div className="ay-float-chip">Open a link and present <span>↗</span></div>
-        </div>
-
-        <div className="ay-services anim-fade-up d6">
-          <div className="ay-services-head">What you can do in GlassDeck</div>
-          <div className="ay-services-grid">
-            {[
-              ["Present fullscreen", "#present"],
-              ["Themes & motion", "#features"],
-              ["Cloud per account", "#cloud"],
-              ["Export .gd / .gdf", "#features"],
-            ].map(([label, href]) => (
-              <a key={label} href={href} className="ay-service">
-                <span>{label}</span>
-                <span className="arr">↗</span>
-              </a>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <div className="ay-marquee" aria-hidden>
-        <div className="ay-marquee-track">
-          {Array.from({ length: 2 }).map((_, i) => (
-            <div key={i} className="ay-marquee-row">
-              <span>BROWSER PRESENT</span><span>·</span>
-              <span>GLASS UI</span><span>·</span>
-              <span>CLOUD DECKS</span><span>·</span>
-              <span>NOTES</span><span>·</span>
-              <span>TRANSITIONS</span><span>·</span>
-              <span>.GD FILES</span><span>·</span>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      <section id="features" className="ay-section">
-        <p className="ay-kicker">Features</p>
-        <h2 className="ay-h2">The tools you actually use.</h2>
-        <p className="ay-section-text">
-          Create slides in the browser, pick a theme, add notes, and present fullscreen.
-          Keyboard shortcuts work like you would expect.
-        </p>
-        <div className="ay-tags">
-          <span>Themes</span><span>Transitions</span><span>Animations</span>
-          <span>Notes</span><span>Images</span><span>Import / Export</span>
-        </div>
-        <div className="ay-panel ay-panel-dark">
-          <div className="ay-panel-inner">
-            <div className="ay-stack-cards" aria-hidden>
-              <div className="sc sc1" /><div className="sc sc2" />
-              <div className="sc sc3" /><div className="sc sc4" />
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section id="present" className="ay-section">
-        <p className="ay-kicker">Present mode</p>
-        <h2 className="ay-h2">Present mode</h2>
-        <p className="ay-section-text">
-          Arrow keys or space to go forward, N for notes, Esc to exit.
-          Click also advances the slide.
-        </p>
-        <div className="ay-panel ay-panel-soft">
-          <div className="ay-flow" aria-hidden>
-            <div className="flow-node">Slide</div>
-            <div className="flow-line" />
-            <div className="flow-node accent">Present</div>
-            <div className="flow-line" />
-            <div className="flow-node">Done</div>
-          </div>
-        </div>
-      </section>
-
-      <section id="cloud" className="ay-section">
-        <p className="ay-kicker">Cloud</p>
-        <h2 className="ay-h2">Saved to your account</h2>
-        <p className="ay-section-text">
-          When you are signed in, presentations sync to the cloud.
-          You can also download them as .gd or .gdf files.
-        </p>
-        <div className="ay-panel ay-panel-dark ay-panel-pad">
-          <div className="ay-cloud-grid">
-            <div className="cg">Local cache</div>
-            <div className="cg accent">Cloud sync</div>
-            <div className="cg">.gd export</div>
-          </div>
-        </div>
-      </section>
-
-      <section id="about" className="ay-section ay-about">
-        <p className="ay-kicker">About</p>
-        <h2 className="ay-h2">Why GlassDeck exists</h2>
-        <p className="ay-section-text">
-          We wanted a simple way to make and show slides online —
-          without a heavy desktop program and without a messy UI.
-        </p>
-        <p className="ay-punch">That is what GlassDeck is for.</p>
-      </section>
-
-      <section className="ay-cta-wrap">
-        <div className="ay-cta">
-          <h2 className="ay-h2" style={{ marginBottom: 12 }}>Get started</h2>
-          <p className="ay-section-text" style={{ margin: "0 auto 24px" }}>
-            {loggedIn
-              ? "Go back to your presentations."
-              : "Create a free account to save decks and present online."}
-          </p>
-          <div className="ay-hero-actions" style={{ justifyContent: "center", marginBottom: 0 }}>
-            <Link href={primaryHref} className="ay-btn-primary">
-              {primaryLabel} <span>↗</span>
+    <div className="lp">
+      <header className="lp-nav">
+        <Link href="/" className="lp-brand">
+          <span className="lp-mark" aria-hidden />
+          GlassDeck
+        </Link>
+        <nav className="lp-links">
+          <a href="#features">Features</a>
+          <a href="#about">About</a>
+          <Link href="/legal">Legal</Link>
+        </nav>
+        <div className="lp-nav-actions">
+          {!loggedIn && (
+            <Link href="/login" className="lp-btn-ghost">
+              Sign in
             </Link>
-            {!loggedIn && (
-              <Link href="/login" className="ay-btn-dark">Sign in</Link>
-            )}
-          </div>
+          )}
+          <Link href={primaryHref} className="lp-btn">
+            {primaryLabel}
+          </Link>
         </div>
-      </section>
+      </header>
 
-      <footer className="ay-footer">
+      <main>
+        <section className="lp-hero">
+          <p className="lp-badge">Von Schüler für Schüler</p>
+          <h1>
+            Presentations
+            <br />
+            without the bloat.
+          </h1>
+          <p className="lp-lead">
+            GlassDeck is a small web tool for school and class decks. Build slides in the browser,
+            save them to your account, present from a link — no install, no Office subscription.
+          </p>
+          <div className="lp-actions">
+            <Link href={primaryHref} className="lp-btn lp-btn-lg">
+              {loggedIn ? "Back to editor" : "Create free account"}
+            </Link>
+            <a href="#features" className="lp-text-link">
+              What it can do
+            </a>
+          </div>
+        </section>
+
+        <section className="lp-panel" id="features">
+          <h2>What you get</h2>
+          <ul className="lp-list">
+            <li>
+              <strong>Editor in the browser</strong>
+              <span>Slides, themes, notes, images — works on laptop and phone.</span>
+            </li>
+            <li>
+              <strong>Present mode</strong>
+              <span>Fullscreen with keyboard shortcuts. Arrow keys, Space, Esc.</span>
+            </li>
+            <li>
+              <strong>Cloud per account</strong>
+              <span>Sign in once, open your decks on another device.</span>
+            </li>
+            <li>
+              <strong>Own file format</strong>
+              <span>Download as .gd / .gdf when you want a local copy.</span>
+            </li>
+          </ul>
+        </section>
+
+        <section className="lp-panel" id="about">
+          <h2>Built by students</h2>
+          <p>
+            GlassDeck is a student project — made because school presentations should not need a
+            heavy desktop app. We keep the UI simple on purpose.
+          </p>
+          <p className="lp-note">Von Schüler für Schüler · Made by students, for students.</p>
+        </section>
+
+        <section className="lp-cta">
+          <h2>{loggedIn ? "Continue where you left off" : "Try it in a few minutes"}</h2>
+          <p>
+            {loggedIn
+              ? "Your presentations are in the editor."
+              : "Register with email, create a deck, hit Present."}
+          </p>
+          <Link href={primaryHref} className="lp-btn lp-btn-lg">
+            {primaryLabel}
+          </Link>
+        </section>
+      </main>
+
+      <footer className="lp-footer">
         <span>© {new Date().getFullYear()} GlassDeck</span>
-        <span style={{ display: "flex", gap: 14, flexWrap: "wrap" }}>
-          <a href="/legal" style={{ color: "inherit", textDecoration: "none" }}>Legal</a>
-          <span>Presentations in the browser</span>
+        <span className="lp-footer-right">
+          <Link href="/legal">Legal</Link>
+          <span>Von Schüler für Schüler</span>
         </span>
       </footer>
 
       <style>{`
-        .ay-page { position: relative; z-index: 1; min-height: 100vh; overflow-x: hidden; background: #050810; color: #eef3ff; font-family: Inter, system-ui, -apple-system, sans-serif; }
-        .ay-bg { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; background: radial-gradient(ellipse 80% 50% at 50% -10%, rgba(37,99,235,0.25), transparent 55%), linear-gradient(180deg, #050810 0%, #070b16 40%, #050810 100%); }
-        .orb { position: absolute; border-radius: 50%; filter: blur(60px); opacity: 0.55; animation: orb-float 16s ease-in-out infinite; }
-        .orb-a { width: 420px; height: 420px; left: -80px; top: -60px; background: rgba(37, 99, 235, 0.55); }
-        .orb-b { width: 360px; height: 360px; right: -60px; top: 20%; background: rgba(56, 189, 248, 0.28); animation-delay: -5s; animation-duration: 20s; }
-        .orb-c { width: 480px; height: 480px; left: 30%; bottom: -160px; background: rgba(99, 102, 241, 0.3); animation-delay: -9s; animation-duration: 22s; }
-        @keyframes orb-float { 0%, 100% { transform: translate(0, 0) scale(1); } 33% { transform: translate(30px, 20px) scale(1.06); } 66% { transform: translate(-20px, 30px) scale(0.96); } }
-        .grid-fade { position: absolute; inset: 0; background-image: linear-gradient(rgba(96,165,250,0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(96,165,250,0.05) 1px, transparent 1px); background-size: 64px 64px; mask-image: radial-gradient(ellipse 70% 55% at 50% 30%, black, transparent); animation: grid-pulse 8s ease-in-out infinite; }
-        @keyframes grid-pulse { 0%, 100% { opacity: 0.45; } 50% { opacity: 0.8; } }
-        .ay-bg-art { position: absolute; inset: 0; width: 100%; height: 100%; }
-        .curve { stroke: rgba(96, 165, 250, 0.12); stroke-dasharray: 8 10; animation: dash-move 24s linear infinite; }
-        .c2 { animation-duration: 32s; stroke: rgba(129, 140, 248, 0.1); }
-        .c3 { animation-duration: 40s; stroke: rgba(56, 189, 248, 0.08); }
-        @keyframes dash-move { to { stroke-dashoffset: -400; } }
-        .anim-fade-up { opacity: 0; transform: translateY(18px); animation: fade-up 0.7s ease forwards; }
-        .anim-fade-down { opacity: 0; transform: translateY(-12px); animation: fade-up 0.55s ease forwards; }
-        .d1 { animation-delay: 0.05s; } .d2 { animation-delay: 0.12s; } .d3 { animation-delay: 0.2s; } .d4 { animation-delay: 0.28s; } .d5 { animation-delay: 0.36s; } .d6 { animation-delay: 0.44s; }
-        @keyframes fade-up { to { opacity: 1; transform: translateY(0); } }
-        .ay-nav-wrap { position: sticky; top: 0; z-index: 50; padding: 14px 14px 0; }
-        .ay-nav { max-width: 980px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 10px 8px 16px; border-radius: 999px; background: rgba(10, 16, 32, 0.82); border: 1px solid rgba(96, 165, 250, 0.18); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); box-shadow: 0 10px 40px rgba(0,0,0,0.4), 0 0 0 1px rgba(59,130,246,0.06); }
-        .ay-brand { display: flex; align-items: center; gap: 8px; font-weight: 650; font-size: 14px; white-space: nowrap; }
-        .ay-nav-links { display: flex; gap: 20px; font-size: 13px; color: #93a4c3; }
-        .ay-nav-links a { color: inherit; text-decoration: none; transition: color 0.2s; }
-        .ay-nav-links a:hover { color: #e0ecff; }
-        .ay-btn-primary { display: inline-flex; align-items: center; gap: 7px; padding: 10px 16px; border-radius: 999px; background: linear-gradient(135deg, #3b82f6, #2563eb); color: #fff; text-decoration: none; font-size: 13px; font-weight: 600; white-space: nowrap; border: none; box-shadow: 0 8px 24px rgba(37, 99, 235, 0.35); transition: transform 0.2s, filter 0.2s, box-shadow 0.2s; }
-        .ay-btn-primary:hover { filter: brightness(1.08); transform: translateY(-1px); box-shadow: 0 12px 28px rgba(37, 99, 235, 0.45); }
-        .ay-btn-dark { display: inline-flex; align-items: center; padding: 10px 16px; border-radius: 999px; border: 1px solid rgba(96,165,250,0.22); color: #dbe7ff; text-decoration: none; font-size: 13px; background: rgba(255,255,255,0.04); transition: background 0.2s, border-color 0.2s; }
-        .ay-btn-dark:hover { background: rgba(59,130,246,0.12); border-color: rgba(96,165,250,0.4); }
-        .ay-hero { position: relative; z-index: 1; max-width: 920px; margin: 0 auto; padding: 48px 20px 28px; }
-        .ay-kicker { font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: #60a5fa; font-weight: 600; margin-bottom: 18px; }
-        .ay-h1 { display: flex; flex-direction: column; gap: 0.05em; font-size: clamp(2.8rem, 10vw, 5.2rem); line-height: 0.95; font-weight: 650; letter-spacing: -0.04em; margin-bottom: 22px; }
-        .ay-h1-white { color: #f4f7ff; }
-        .ay-h1-blue { background: linear-gradient(90deg, #60a5fa, #818cf8, #38bdf8); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: gradient-shift 6s ease infinite; }
-        @keyframes gradient-shift { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
-        .ay-lead { font-size: 1.02rem; line-height: 1.65; color: #9aacc8; max-width: 34rem; margin-bottom: 26px; }
-        .ay-hero-actions { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin-bottom: 36px; }
-        .ay-link-ghost { color: #c5d4ef; text-decoration: none; font-size: 14px; font-weight: 500; display: inline-flex; gap: 6px; align-items: center; transition: color 0.2s; }
-        .ay-link-ghost:hover { color: #fff; }
-        .ay-mock-wrap { position: relative; margin-bottom: 28px; }
-        .ay-mock { border-radius: 22px; padding: 14px; background: linear-gradient(160deg, rgba(30,41,70,0.9), rgba(12,18,36,0.95)); border: 1px solid rgba(96,165,250,0.18); box-shadow: 0 30px 80px rgba(0,0,0,0.45), 0 0 40px rgba(37,99,235,0.12); transition: transform 0.35s ease, box-shadow 0.35s ease; }
-        .ay-mock:hover { transform: translateY(-4px); box-shadow: 0 36px 90px rgba(0,0,0,0.5), 0 0 50px rgba(37,99,235,0.18); }
-        .ay-mock-screen { border-radius: 14px; overflow: hidden; background: #0a1020; border: 1px solid rgba(96,165,250,0.12); min-height: 220px; }
-        .ay-mock-top { display: flex; justify-content: space-between; padding: 12px 14px; font-size: 11px; color: #e0ecff; border-bottom: 1px solid rgba(96,165,250,0.1); }
-        .ay-mock-top .dim { color: #6b7f9e; }
-        .ay-mock-body { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 12px; padding: 18px; min-height: 180px; }
-        .ay-mock-label { font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: #60a5fa; margin-bottom: 8px; }
-        .ay-mock-title { font-size: 1.45rem; font-weight: 650; letter-spacing: -0.03em; margin-bottom: 8px; }
-        .ay-mock-left p { font-size: 13px; color: #9aacc8; line-height: 1.5; margin-bottom: 14px; }
-        .ay-mini-pill { display: inline-flex; padding: 7px 12px; border-radius: 999px; background: linear-gradient(135deg, #3b82f6, #2563eb); color: #fff; font-size: 12px; font-weight: 600; }
-        .ay-mock-art { position: relative; border-radius: 12px; background: radial-gradient(circle at 30% 30%, #1e293b, #0b1220); overflow: hidden; min-height: 140px; }
-        .blob { position: absolute; border-radius: 40%; animation: blob-drift 9s ease-in-out infinite; }
-        .b1 { width: 70px; height: 90px; right: 18%; top: 18%; background: linear-gradient(135deg,#93c5fd,#3b82f6); transform: rotate(18deg); border-radius: 42% 58% 60% 40%; }
-        .b2 { width: 48px; height: 48px; left: 18%; bottom: 20%; background: #6366f1; border-radius: 50%; animation-delay: -3s; }
-        .b3 { width: 90px; height: 28px; left: 30%; top: 62%; background: rgba(96,165,250,0.2); border-radius: 999px; animation-delay: -5s; }
-        @keyframes blob-drift { 0%, 100% { transform: translate(0,0) rotate(0deg); } 50% { transform: translate(8px,-10px) rotate(6deg); } }
-        .ay-float-chip { position: absolute; right: 12px; bottom: -12px; display: inline-flex; gap: 8px; align-items: center; padding: 10px 14px; border-radius: 14px; background: rgba(10, 16, 32, 0.95); border: 1px solid rgba(96,165,250,0.25); font-size: 12px; color: #dbe7ff; box-shadow: 0 12px 30px rgba(0,0,0,0.4); animation: chip-bob 4s ease-in-out infinite; }
-        @keyframes chip-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
-        .ay-services { margin-top: 36px; border-radius: 18px; background: rgba(10, 16, 32, 0.85); border: 1px solid rgba(96,165,250,0.14); overflow: hidden; backdrop-filter: blur(12px); }
-        .ay-services-head { padding: 14px 16px; font-size: 13px; color: #9aacc8; border-bottom: 1px solid rgba(96,165,250,0.1); }
-        .ay-services-grid { display: grid; grid-template-columns: 1fr 1fr; }
-        .ay-service { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 16px; color: #e0ecff; text-decoration: none; font-size: 13.5px; border-top: 1px solid rgba(96,165,250,0.07); border-right: 1px solid rgba(96,165,250,0.07); transition: background 0.2s, color 0.2s; }
-        .ay-service:nth-child(2n) { border-right: none; }
-        .ay-service .arr { color: #60a5fa; transition: transform 0.2s; }
-        .ay-service:hover { background: rgba(59,130,246,0.1); }
-        .ay-service:hover .arr { transform: translate(2px, -2px); }
-        .ay-marquee { position: relative; z-index: 1; margin: 10px 0 20px; overflow: hidden; border-block: 1px solid rgba(96,165,250,0.15); background: linear-gradient(90deg, #1d4ed8, #2563eb, #3b82f6); color: #fff; }
-        .ay-marquee-track { display: flex; width: max-content; animation: ay-scroll 28s linear infinite; }
-        .ay-marquee-row { display: flex; gap: 18px; padding: 12px 0; font-size: 11px; font-weight: 700; letter-spacing: 0.14em; white-space: nowrap; padding-right: 18px; }
-        @keyframes ay-scroll { from { transform: translateX(0); } to { transform: translateX(-50%); } }
-        .ay-section { position: relative; z-index: 1; max-width: 920px; margin: 0 auto; padding: 56px 20px 12px; }
-        .ay-h2 { font-size: clamp(1.9rem, 6vw, 2.7rem); line-height: 1.08; font-weight: 650; letter-spacing: -0.035em; margin-bottom: 14px; }
-        .ay-section-text { font-size: 15px; line-height: 1.65; color: #9aacc8; max-width: 34rem; margin-bottom: 18px; }
-        .ay-tags { display: flex; flex-wrap: wrap; gap: 10px 16px; margin-bottom: 22px; font-size: 12px; color: #6b7f9e; }
-        .ay-panel { border-radius: 22px; overflow: hidden; border: 1px solid rgba(96,165,250,0.14); min-height: 220px; transition: transform 0.3s ease, box-shadow 0.3s ease; }
-        .ay-panel:hover { transform: translateY(-3px); box-shadow: 0 20px 50px rgba(37,99,235,0.12); }
-        .ay-panel-dark { background: rgba(10, 16, 32, 0.9); }
-        .ay-panel-soft { background: linear-gradient(160deg, #e8eefc, #dbe7ff); color: #0f172a; }
-        .ay-panel-pad { padding: 22px; }
-        .ay-panel-inner { min-height: 240px; display: flex; align-items: center; justify-content: center; padding: 28px 16px; }
-        .ay-stack-cards { position: relative; width: min(280px, 70vw); height: 180px; animation: stack-sway 8s ease-in-out infinite; }
-        @keyframes stack-sway { 0%, 100% { transform: rotate(-1deg); } 50% { transform: rotate(1.5deg); } }
-        .sc { position: absolute; left: 50%; width: 70%; height: 88px; border-radius: 10px; background: linear-gradient(135deg, #dbe7ff, #bfdbfe); border: 1px solid rgba(37,99,235,0.15); box-shadow: 0 10px 30px rgba(0,0,0,0.25); }
-        .sc1 { top: 8px; transform: translateX(-50%) rotate(-10deg); opacity: 0.7; }
-        .sc2 { top: 28px; transform: translateX(-46%) rotate(-4deg); opacity: 0.85; }
-        .sc3 { top: 48px; transform: translateX(-54%) rotate(3deg); }
-        .sc4 { top: 70px; transform: translateX(-50%) rotate(8deg); background: #eff6ff; }
-        .ay-flow { min-height: 200px; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 24px; flex-wrap: wrap; }
-        .flow-node { padding: 14px 18px; border-radius: 14px; background: #fff; border: 1px solid rgba(37,99,235,0.1); font-weight: 600; font-size: 13px; box-shadow: 0 8px 24px rgba(37,99,235,0.1); animation: node-pop 3.5s ease-in-out infinite; }
-        .flow-node.accent { background: linear-gradient(135deg, #2563eb, #4f46e5); color: #fff; animation-delay: 0.4s; }
-        .flow-node:nth-child(5) { animation-delay: 0.8s; }
-        @keyframes node-pop { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
-        .flow-line { width: 28px; height: 2px; background: #93c5fd; }
-        .ay-cloud-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-        .cg { border-radius: 14px; padding: 22px 14px; text-align: center; font-size: 13px; font-weight: 600; background: rgba(15, 23, 42, 0.8); border: 1px solid rgba(96,165,250,0.12); transition: transform 0.25s; }
-        .cg:hover { transform: translateY(-3px); }
-        .cg.accent { background: linear-gradient(135deg, #3b82f6, #2563eb); color: #fff; border-color: transparent; }
-        .ay-about .ay-punch { font-size: 1.15rem; font-weight: 560; color: #dbe7ff; margin-top: 8px; }
-        .ay-cta-wrap { position: relative; z-index: 1; max-width: 920px; margin: 24px auto 20px; padding: 0 20px; }
-        .ay-cta { border-radius: 28px; padding: 40px 22px; text-align: center; background: linear-gradient(160deg, rgba(30,58,138,0.35), rgba(10,16,32,0.95)); border: 1px solid rgba(96,165,250,0.2); box-shadow: 0 0 60px rgba(37,99,235,0.12); }
-        .ay-footer { position: relative; z-index: 1; max-width: 920px; margin: 0 auto; padding: 24px 20px 40px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; color: #6b7f9e; font-size: 12px; }
-        @media (max-width: 720px) { .ay-nav-links { display: none; } .ay-mock-body { grid-template-columns: 1fr; } .ay-cloud-grid { grid-template-columns: 1fr; } }
-        @media (prefers-reduced-motion: reduce) { .orb, .curve, .grid-fade, .blob, .ay-float-chip, .ay-stack-cards, .flow-node, .ay-marquee-track, .ay-h1-blue, .anim-fade-up, .anim-fade-down { animation: none !important; } .anim-fade-up, .anim-fade-down { opacity: 1; transform: none; } }
+        .lp {
+          position: relative;
+          z-index: 1;
+          min-height: 100vh;
+          background: #0e1116;
+          color: #e8edf4;
+          font-family: "DM Sans", system-ui, sans-serif;
+        }
+        .lp-nav {
+          max-width: 880px;
+          margin: 0 auto;
+          padding: 18px 20px;
+          display: flex;
+          align-items: center;
+          gap: 16px;
+        }
+        .lp-brand {
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+          font-weight: 700;
+          font-size: 15px;
+          text-decoration: none;
+          color: #e8edf4;
+        }
+        .lp-mark {
+          width: 14px;
+          height: 14px;
+          border-radius: 3px;
+          background: #3d8bfd;
+          box-shadow: 4px 4px 0 #1f5fbf;
+        }
+        .lp-links {
+          display: flex;
+          gap: 16px;
+          margin-left: 12px;
+          font-size: 13px;
+          color: #8b97a8;
+        }
+        .lp-links a { text-decoration: none; }
+        .lp-links a:hover { color: #e8edf4; }
+        .lp-nav-actions {
+          margin-left: auto;
+          display: flex;
+          gap: 8px;
+          align-items: center;
+        }
+        .lp-btn {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          padding: 8px 14px;
+          border-radius: 7px;
+          background: #3d8bfd;
+          color: #fff;
+          font-size: 13px;
+          font-weight: 600;
+          text-decoration: none;
+          border: none;
+        }
+        .lp-btn:hover { background: #5ca0ff; }
+        .lp-btn-lg { padding: 12px 18px; font-size: 14px; }
+        .lp-btn-ghost {
+          padding: 8px 12px;
+          border-radius: 7px;
+          border: 1px solid #2a3340;
+          color: #c5cedb;
+          font-size: 13px;
+          text-decoration: none;
+        }
+        .lp-btn-ghost:hover { border-color: #5c6778; }
+        .lp-hero {
+          max-width: 880px;
+          margin: 0 auto;
+          padding: 48px 20px 32px;
+        }
+        .lp-badge {
+          display: inline-block;
+          font-size: 12px;
+          font-weight: 600;
+          letter-spacing: 0.02em;
+          color: #0e1116;
+          background: #e8edf4;
+          padding: 5px 10px;
+          border-radius: 999px;
+          margin-bottom: 20px;
+        }
+        .lp-hero h1 {
+          font-size: clamp(2.4rem, 7vw, 3.6rem);
+          line-height: 1.08;
+          font-weight: 700;
+          letter-spacing: -0.03em;
+          margin-bottom: 16px;
+        }
+        .lp-lead {
+          max-width: 32rem;
+          font-size: 1.05rem;
+          line-height: 1.6;
+          color: #8b97a8;
+          margin-bottom: 24px;
+        }
+        .lp-actions {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 14px;
+          align-items: center;
+        }
+        .lp-text-link {
+          color: #8b97a8;
+          font-size: 14px;
+          text-decoration: none;
+        }
+        .lp-text-link:hover { color: #e8edf4; }
+        .lp-panel {
+          max-width: 880px;
+          margin: 0 auto;
+          padding: 36px 20px;
+          border-top: 1px solid #232a35;
+        }
+        .lp-panel h2 {
+          font-size: 1.25rem;
+          font-weight: 650;
+          margin-bottom: 14px;
+        }
+        .lp-panel p {
+          color: #8b97a8;
+          line-height: 1.6;
+          max-width: 34rem;
+          font-size: 15px;
+        }
+        .lp-list {
+          list-style: none;
+          display: grid;
+          gap: 14px;
+          margin-top: 8px;
+        }
+        .lp-list li {
+          display: grid;
+          gap: 3px;
+          padding: 14px 16px;
+          border: 1px solid #2a3340;
+          border-radius: 10px;
+          background: #161b22;
+        }
+        .lp-list strong { font-size: 14px; font-weight: 600; }
+        .lp-list span { font-size: 13.5px; color: #8b97a8; line-height: 1.45; }
+        .lp-note {
+          margin-top: 14px;
+          font-size: 13px;
+          color: #5c6778;
+        }
+        .lp-cta {
+          max-width: 880px;
+          margin: 12px auto 28px;
+          padding: 28px 20px;
+          text-align: center;
+          border-top: 1px solid #232a35;
+        }
+        .lp-cta h2 { font-size: 1.3rem; margin-bottom: 8px; }
+        .lp-cta p { color: #8b97a8; margin-bottom: 18px; font-size: 14px; }
+        .lp-footer {
+          max-width: 880px;
+          margin: 0 auto;
+          padding: 20px;
+          display: flex;
+          justify-content: space-between;
+          gap: 12px;
+          flex-wrap: wrap;
+          font-size: 12px;
+          color: #5c6778;
+          border-top: 1px solid #232a35;
+        }
+        .lp-footer a { color: #8b97a8; text-decoration: none; }
+        .lp-footer-right { display: flex; gap: 14px; flex-wrap: wrap; }
+        @media (max-width: 640px) {
+          .lp-links { display: none; }
+        }
       `}</style>
     </div>
   );
