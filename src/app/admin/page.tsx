@@ -27,7 +27,7 @@ type NavId = "overview" | "gdid" | "app-users" | "presentations" | "settings";
 
 const NAV: { id: NavId; label: string }[] = [
   { id: "overview", label: "Overview" },
-  { id: "gdid", label: "GlassDeckID (GDID)" },
+  { id: "gdid", label: "GlassDeckID" },
   { id: "app-users", label: "App users" },
   { id: "presentations", label: "Presentations" },
   { id: "settings", label: "Settings" },
@@ -205,60 +205,45 @@ export default function AdminPage() {
 
   if (checking) {
     return (
-      <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center" }}>
-        <p style={{ color: "#666" }}>Loading…</p>
+      <div className="adm-root adm-center">
+        <p className="adm-muted">Loading…</p>
+        <AdminStyles />
       </div>
     );
   }
 
   if (!authed) {
     return (
-      <div
-        style={{
-          minHeight: "100vh",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          padding: 20,
-          background: "#f0f2f5",
-        }}
-      >
-        <div
-          style={{
-            width: "100%",
-            maxWidth: 380,
-            borderRadius: 12,
-            padding: "2rem",
-            background: "#fff",
-            border: "1px solid #e5e7eb",
-          }}
-        >
-          <div style={{ fontWeight: 700, fontSize: 18, marginBottom: 6 }}>GlassDeck Admin</div>
-          <p style={{ color: "#6b7280", fontSize: 13, marginBottom: 18 }}>Platform administration</p>
-          <form onSubmit={onLogin}>
-            <label style={{ fontSize: 12, color: "#6b7280" }}>Username</label>
-            <input
-              className="form-input"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              required
-              style={{ marginBottom: 12, marginTop: 4 }}
-            />
-            <label style={{ fontSize: 12, color: "#6b7280" }}>Password</label>
-            <input
-              className="form-input"
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-              style={{ marginBottom: 14, marginTop: 4 }}
-            />
-            {error && <p style={{ color: "#c8102e", fontSize: 13, marginBottom: 10 }}>{error}</p>}
-            <button type="submit" className="btn-primary" disabled={loading}>
-              {loading ? "…" : "Sign in"}
-            </button>
-          </form>
-        </div>
+      <div className="adm-root adm-center">
+        <div className="adm-bg" aria-hidden />
+        <form className="adm-login glass-panel" onSubmit={onLogin}>
+          <div className="adm-login-title">GlassDeck Admin</div>
+          <p className="adm-muted" style={{ marginBottom: 18 }}>
+            Restricted control plane
+          </p>
+          <label className="adm-label">Username</label>
+          <input
+            className="adm-input"
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+            required
+            autoComplete="username"
+          />
+          <label className="adm-label">Password</label>
+          <input
+            className="adm-input"
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+            autoComplete="current-password"
+          />
+          {error && <p className="adm-error">{error}</p>}
+          <button type="submit" className="adm-btn" disabled={loading}>
+            {loading ? "…" : "Sign in"}
+          </button>
+        </form>
+        <AdminStyles />
       </div>
     );
   }
@@ -266,29 +251,19 @@ export default function AdminPage() {
   function renderUserList(source: "gdid" | "app") {
     return (
       <>
-        <div
-          style={{
-            background: "#fff",
-            border: "1px solid #e5e7eb",
-            borderRadius: 12,
-            padding: 16,
-            marginBottom: 16,
-          }}
-        >
-          <h2 style={{ fontSize: 14, fontWeight: 600, marginBottom: 12 }}>
-            Create {source === "gdid" ? "GlassDeckID" : "app user"}
-          </h2>
-          <div style={{ display: "grid", gap: 10, gridTemplateColumns: "1fr 1fr" }}>
+        <div className="glass-panel adm-section">
+          <h2 className="adm-h2">Create {source === "gdid" ? "GlassDeckID" : "app user"}</h2>
+          <div className="adm-grid2">
             {source === "gdid" ? (
               <input
-                className="form-input"
+                className="adm-input"
                 placeholder="Username"
                 value={newUsername}
                 onChange={(e) => setNewUsername(e.target.value)}
               />
             ) : (
               <input
-                className="form-input"
+                className="adm-input"
                 placeholder="Email"
                 type="email"
                 value={newEmail}
@@ -296,83 +271,61 @@ export default function AdminPage() {
               />
             )}
             <input
-              className="form-input"
+              className="adm-input"
               placeholder="Display name"
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
             />
             <input
-              className="form-input"
+              className="adm-input"
               placeholder="Password (min 6)"
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
             />
             <select
-              className="form-input"
+              className="adm-input"
               value={newRole}
               onChange={(e) => setNewRole(e.target.value as "user" | "admin")}
             >
               <option value="user">Role: user</option>
               <option value="admin">Role: admin</option>
             </select>
-            <button
-              className="btn-primary"
-              style={{ gridColumn: "1 / -1" }}
-              onClick={() => createUser(source)}
-              type="button"
-            >
+            <button className="adm-btn" style={{ gridColumn: "1 / -1" }} type="button" onClick={() => createUser(source)}>
               Create
             </button>
           </div>
-          {createMsg && (
-            <p style={{ marginTop: 10, fontSize: 13, color: "#6b7280" }}>{createMsg}</p>
-          )}
+          {createMsg && <p className="adm-muted" style={{ marginTop: 10 }}>{createMsg}</p>}
           {source === "gdid" && (
-            <p style={{ marginTop: 10, fontSize: 12, color: "#9ca3af" }}>
-              Login: <Link href="/login">/login</Link> with username, or portal{" "}
-              <Link href="/gdid">/gdid</Link>
+            <p className="adm-muted" style={{ marginTop: 10, fontSize: 12 }}>
+              Login: <Link href="/login">/login</Link> with username, or <Link href="/gdid">/gdid</Link>
             </p>
           )}
         </div>
 
-        <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 10 }}>
-          <h2 style={{ fontSize: 14, fontWeight: 600 }}>Directory ({users.length})</h2>
-          <button className="gs-chip-btn" onClick={() => loadUsers(source)} disabled={usersLoading}>
+        <div className="adm-row-between">
+          <h2 className="adm-h2">Directory ({users.length})</h2>
+          <button className="adm-chip" onClick={() => loadUsers(source)} disabled={usersLoading}>
             {usersLoading ? "…" : "Refresh"}
           </button>
         </div>
-        {usersError && <p style={{ color: "#c8102e", fontSize: 13 }}>{usersError}</p>}
+        {usersError && <p className="adm-error">{usersError}</p>}
 
-        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        <div className="adm-list">
           {users.map((u) => (
-            <div
-              key={u.id}
-              style={{
-                background: "#fff",
-                border: "1px solid #e5e7eb",
-                borderRadius: 10,
-                padding: "12px 14px",
-                display: "flex",
-                flexWrap: "wrap",
-                gap: 10,
-                justifyContent: "space-between",
-                alignItems: "center",
-                opacity: u.banned ? 0.65 : 1,
-              }}
-            >
+            <div key={u.id} className="glass-panel adm-user" style={{ opacity: u.banned ? 0.65 : 1 }}>
               <div>
-                <div style={{ fontWeight: 600, fontSize: 14 }}>
+                <div className="adm-user-name">
                   {source === "gdid" ? u.username : u.name}{" "}
-                  <span style={{ fontSize: 11, color: "#6b7280" }}>{u.role}</span>
-                  {u.banned && (
-                    <span style={{ fontSize: 11, color: "#c8102e", marginLeft: 6 }}>banned</span>
-                  )}
+                  <span className="adm-muted">{u.role}</span>
+                  {u.banned && <span className="adm-error" style={{ marginLeft: 6 }}>banned</span>}
                 </div>
-                <div style={{ fontSize: 12, color: "#6b7280" }}>{u.email}</div>
+                <div className="adm-muted" style={{ fontSize: 12 }}>
+                  {u.email}
+                </div>
               </div>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+              <div className="adm-actions">
                 <button
-                  className="gs-chip-btn"
+                  className="adm-chip"
                   onClick={() =>
                     userAction(u.id, "set_role", {
                       role: u.role === "admin" ? "user" : "admin",
@@ -381,14 +334,11 @@ export default function AdminPage() {
                 >
                   Toggle role
                 </button>
-                <button
-                  className="gs-chip-btn"
-                  onClick={() => userAction(u.id, u.banned ? "unban" : "ban")}
-                >
+                <button className="adm-chip" onClick={() => userAction(u.id, u.banned ? "unban" : "ban")}>
                   {u.banned ? "Unban" : "Ban"}
                 </button>
                 <button
-                  className="gs-chip-btn"
+                  className="adm-chip"
                   onClick={() => {
                     const pw = prompt("New password:");
                     if (pw) userAction(u.id, "reset_password", { password: pw });
@@ -396,7 +346,7 @@ export default function AdminPage() {
                 >
                   Reset PW
                 </button>
-                <button className="gs-chip-btn" onClick={() => deleteUser(u.id)}>
+                <button className="adm-chip" onClick={() => deleteUser(u.id)}>
                   Delete
                 </button>
               </div>
@@ -408,103 +358,57 @@ export default function AdminPage() {
   }
 
   return (
-    <div style={{ minHeight: "100vh", display: "flex", background: "#f0f2f5" }}>
-      <aside
-        style={{
-          width: 220,
-          flexShrink: 0,
-          background: "#111827",
-          color: "#e5e7eb",
-          display: "flex",
-          flexDirection: "column",
-          minHeight: "100vh",
-        }}
-      >
-        <div style={{ padding: "18px 16px", fontWeight: 700, fontSize: 15, borderBottom: "1px solid #1f2937" }}>
-          GlassDeck Admin
-        </div>
-        <nav style={{ padding: "12px 8px", flex: 1 }}>
+    <div className="adm-root adm-shell">
+      <div className="adm-bg" aria-hidden />
+
+      <aside className="adm-sidebar glass-panel">
+        <div className="adm-sidebar-brand">GlassDeck Admin</div>
+        <nav className="adm-nav">
           {NAV.map((item) => (
             <button
               key={item.id}
+              className={`adm-nav-item${nav === item.id ? " active" : ""}`}
               onClick={() => {
                 setCreateMsg("");
                 setNav(item.id);
-              }}
-              style={{
-                display: "block",
-                width: "100%",
-                textAlign: "left",
-                padding: "10px 12px",
-                marginBottom: 2,
-                border: "none",
-                borderRadius: 8,
-                background: nav === item.id ? "#1f2937" : "transparent",
-                color: nav === item.id ? "#fff" : "#9ca3af",
-                fontSize: 13,
-                fontWeight: nav === item.id ? 600 : 500,
-                cursor: "pointer",
               }}
             >
               {item.label}
             </button>
           ))}
         </nav>
-        <div style={{ padding: 12, borderTop: "1px solid #1f2937" }}>
-          <Link href="/gdid" style={{ display: "block", fontSize: 12, color: "#9ca3af", marginBottom: 8 }}>
-            Open GDID portal →
-          </Link>
-          <Link href="/app" style={{ display: "block", fontSize: 12, color: "#9ca3af", marginBottom: 8 }}>
-            Open app →
-          </Link>
-          <button
-            onClick={onLogout}
-            style={{
-              background: "transparent",
-              border: "1px solid #374151",
-              color: "#e5e7eb",
-              borderRadius: 8,
-              padding: "8px 10px",
-              width: "100%",
-              fontSize: 12,
-              cursor: "pointer",
-            }}
-          >
+        <div className="adm-sidebar-foot">
+          <Link href="/gdid">Open GDID portal →</Link>
+          <Link href="/app">Open app →</Link>
+          <button className="adm-chip" onClick={onLogout} style={{ width: "100%", marginTop: 8 }}>
             Sign out
           </button>
         </div>
       </aside>
 
-      <main style={{ flex: 1, padding: "24px 20px", overflow: "auto" }}>
+      <main className="adm-main">
         {nav === "overview" && (
           <>
-            <h1 style={{ fontSize: 22, fontWeight: 700, marginBottom: 4 }}>Overview</h1>
-            <p style={{ color: "#6b7280", fontSize: 13, marginBottom: 20 }}>
-              Platform control plane · {stats?.time ? new Date(stats.time).toLocaleString() : ""}
+            <h1 className="adm-h1">Overview</h1>
+            <p className="adm-muted" style={{ marginBottom: 20 }}>
+              Control plane · {stats?.time ? new Date(stats.time).toLocaleString() : ""}
             </p>
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(auto-fill, minmax(160px, 1fr))",
-                gap: 12,
-                marginBottom: 20,
-              }}
-            >
-              <div style={{ background: "#fff", borderRadius: 12, padding: 16, border: "1px solid #e5e7eb" }}>
-                <div style={{ fontSize: 12, color: "#6b7280" }}>Presentations</div>
-                <div style={{ fontSize: 26, fontWeight: 700 }}>{stats?.presentationsCount ?? "—"}</div>
+            <div className="adm-stats">
+              <div className="glass-panel adm-stat">
+                <div className="adm-muted">Presentations</div>
+                <div className="adm-stat-n">{stats?.presentationsCount ?? "—"}</div>
               </div>
-              <div style={{ background: "#fff", borderRadius: 12, padding: 16, border: "1px solid #e5e7eb" }}>
-                <div style={{ fontSize: 12, color: "#6b7280" }}>Users (sample)</div>
-                <div style={{ fontSize: 26, fontWeight: 700 }}>{stats?.usersCount ?? "—"}</div>
+              <div className="glass-panel adm-stat">
+                <div className="adm-muted">Users</div>
+                <div className="adm-stat-n">{stats?.usersCount ?? "—"}</div>
               </div>
             </div>
-            <div style={{ background: "#fff", borderRadius: 12, padding: 16, border: "1px solid #e5e7eb" }}>
-              <h2 style={{ fontSize: 14, fontWeight: 600, marginBottom: 8 }}>Environment</h2>
+            <div className="glass-panel adm-section">
+              <h2 className="adm-h2">Environment</h2>
               {stats?.flags &&
                 Object.entries(stats.flags).map(([k, v]) => (
-                  <div key={k} style={{ fontSize: 13, lineHeight: 1.8 }}>
-                    <span style={{ color: v ? "#16a34a" : "#c8102e" }}>{v ? "●" : "○"}</span> {k}
+                  <div key={k} className="adm-env-line">
+                    <span style={{ color: v ? "#4ade80" : "#f87171" }}>{v ? "●" : "○"}</span> {k}
                   </div>
                 ))}
             </div>
@@ -513,10 +417,10 @@ export default function AdminPage() {
 
         {nav === "gdid" && (
           <>
-            <h1 style={{ fontSize: 22, fontWeight: 700, marginBottom: 4 }}>GlassDeckID (GDID)</h1>
-            <p style={{ color: "#6b7280", fontSize: 13, marginBottom: 16 }}>
-              Create identities here. Users sign in on <strong>/login</strong> with their username, or on{" "}
-              <strong>/gdid</strong>. Display name: <strong>GDID · username</strong> → editor.
+            <h1 className="adm-h1">GlassDeckID (GDID)</h1>
+            <p className="adm-muted" style={{ marginBottom: 16 }}>
+              Identities sign in on <strong>/login</strong> or <strong>/gdid</strong>. Display:{" "}
+              <strong>GDID · username</strong> → editor.
             </p>
             {renderUserList("gdid")}
           </>
@@ -524,9 +428,9 @@ export default function AdminPage() {
 
         {nav === "app-users" && (
           <>
-            <h1 style={{ fontSize: 22, fontWeight: 700, marginBottom: 4 }}>App users</h1>
-            <p style={{ color: "#6b7280", fontSize: 13, marginBottom: 16 }}>
-              Email accounts from /register (optional separate from GDID).
+            <h1 className="adm-h1">App users</h1>
+            <p className="adm-muted" style={{ marginBottom: 16 }}>
+              Email accounts from /register.
             </p>
             {renderUserList("app")}
           </>
@@ -534,39 +438,289 @@ export default function AdminPage() {
 
         {nav === "presentations" && (
           <>
-            <h1 style={{ fontSize: 22, fontWeight: 700, marginBottom: 4 }}>Presentations</h1>
-            <p style={{ color: "#6b7280", fontSize: 13 }}>
-              Cloud deck count: <strong>{stats?.presentationsCount ?? "—"}</strong>
-            </p>
+            <h1 className="adm-h1">Presentations</h1>
+            <div className="glass-panel adm-section">
+              <p className="adm-muted">
+                Cloud deck count: <strong style={{ color: "#e8eaed" }}>{stats?.presentationsCount ?? "—"}</strong>
+              </p>
+            </div>
           </>
         )}
 
         {nav === "settings" && (
           <>
-            <h1 style={{ fontSize: 22, fontWeight: 700, marginBottom: 4 }}>Settings</h1>
-            <div
-              style={{
-                background: "#fff",
-                borderRadius: 12,
-                padding: 16,
-                border: "1px solid #e5e7eb",
-                fontSize: 13,
-                lineHeight: 1.7,
-              }}
-            >
+            <h1 className="adm-h1">Settings</h1>
+            <div className="glass-panel adm-section adm-muted" style={{ lineHeight: 1.8 }}>
               <p>
-                <strong>Admin:</strong> /admin
+                <strong style={{ color: "#e8eaed" }}>Admin:</strong> /admin
               </p>
               <p>
-                <strong>GlassDeckID portal:</strong> /gdid
+                <strong style={{ color: "#e8eaed" }}>GDID portal:</strong> /gdid
               </p>
               <p>
-                <strong>Login (GDID or email):</strong> /login
+                <strong style={{ color: "#e8eaed" }}>Login:</strong> /login (GDID or email)
               </p>
             </div>
           </>
         )}
       </main>
+
+      <AdminStyles />
     </div>
+  );
+}
+
+function AdminStyles() {
+  return (
+    <style jsx global>{`
+      .adm-root {
+        min-height: 100vh;
+        color: #e8eaed;
+        font-family: system-ui, -apple-system, Segoe UI, sans-serif;
+        position: relative;
+      }
+      .adm-center {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+      }
+      .adm-bg {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+        background:
+          radial-gradient(ellipse 70% 50% at 15% 20%, rgba(37, 99, 235, 0.28), transparent 55%),
+          radial-gradient(ellipse 60% 40% at 85% 80%, rgba(99, 102, 241, 0.2), transparent 50%),
+          #05070d;
+      }
+      .adm-shell {
+        display: flex;
+        min-height: 100vh;
+      }
+      .adm-sidebar {
+        position: relative;
+        z-index: 1;
+        width: 230px;
+        flex-shrink: 0;
+        margin: 12px;
+        border-radius: 16px;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+      .adm-sidebar-brand {
+        padding: 18px 16px;
+        font-weight: 700;
+        font-size: 14px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      }
+      .adm-nav {
+        padding: 10px 8px;
+        flex: 1;
+      }
+      .adm-nav-item {
+        display: block;
+        width: 100%;
+        text-align: left;
+        padding: 10px 12px;
+        margin-bottom: 3px;
+        border: none;
+        border-radius: 10px;
+        background: transparent;
+        color: rgba(232, 234, 237, 0.55);
+        font-size: 13px;
+        font-weight: 500;
+        cursor: pointer;
+      }
+      .adm-nav-item:hover {
+        background: rgba(255, 255, 255, 0.05);
+        color: #e8eaed;
+      }
+      .adm-nav-item.active {
+        background: rgba(59, 130, 246, 0.2);
+        color: #fff;
+        font-weight: 600;
+      }
+      .adm-sidebar-foot {
+        padding: 12px;
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        font-size: 12px;
+      }
+      .adm-sidebar-foot a {
+        color: rgba(232, 234, 237, 0.55);
+      }
+      .adm-sidebar-foot a:hover {
+        color: #93c5fd;
+      }
+      .adm-main {
+        position: relative;
+        z-index: 1;
+        flex: 1;
+        padding: 28px 22px;
+        overflow: auto;
+      }
+      .adm-h1 {
+        font-size: 22px;
+        font-weight: 700;
+        margin-bottom: 4px;
+      }
+      .adm-h2 {
+        font-size: 14px;
+        font-weight: 600;
+        margin-bottom: 12px;
+      }
+      .adm-muted {
+        color: rgba(232, 234, 237, 0.55);
+        font-size: 13px;
+      }
+      .adm-error {
+        color: #f87171;
+        font-size: 13px;
+      }
+      .adm-stats {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        gap: 12px;
+        margin-bottom: 16px;
+      }
+      .adm-stat {
+        padding: 16px;
+        border-radius: 14px;
+      }
+      .adm-stat-n {
+        font-size: 26px;
+        font-weight: 700;
+        margin-top: 4px;
+      }
+      .adm-section {
+        padding: 16px;
+        border-radius: 14px;
+        margin-bottom: 16px;
+      }
+      .adm-env-line {
+        font-size: 13px;
+        line-height: 1.85;
+      }
+      .adm-grid2 {
+        display: grid;
+        gap: 10px;
+        grid-template-columns: 1fr 1fr;
+      }
+      .adm-row-between {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 10px;
+      }
+      .adm-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .adm-user {
+        padding: 12px 14px;
+        border-radius: 12px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .adm-user-name {
+        font-weight: 600;
+        font-size: 14px;
+      }
+      .adm-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .adm-login {
+        position: relative;
+        z-index: 1;
+        width: 100%;
+        max-width: 380px;
+        border-radius: 16px;
+        padding: 2rem;
+      }
+      .adm-login-title {
+        font-weight: 700;
+        font-size: 18px;
+        margin-bottom: 6px;
+      }
+      .adm-label {
+        display: block;
+        font-size: 12px;
+        color: rgba(232, 234, 237, 0.55);
+        margin-bottom: 4px;
+        margin-top: 10px;
+      }
+      .adm-input {
+        width: 100%;
+        padding: 11px 13px;
+        border-radius: 12px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        background: rgba(0, 0, 0, 0.35);
+        color: #e8eaed;
+        font-size: 14px;
+        outline: none;
+      }
+      .adm-input:focus {
+        border-color: rgba(96, 165, 250, 0.55);
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.18);
+      }
+      .adm-btn {
+        margin-top: 14px;
+        width: 100%;
+        padding: 12px;
+        border: none;
+        border-radius: 12px;
+        background: linear-gradient(135deg, #2563eb, #4f46e5);
+        color: #fff;
+        font-weight: 600;
+        font-size: 14px;
+        cursor: pointer;
+      }
+      .adm-btn:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
+      .adm-chip {
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: #e8eaed;
+        border-radius: 999px;
+        padding: 6px 12px;
+        font-size: 12px;
+        cursor: pointer;
+        backdrop-filter: blur(8px);
+      }
+      .adm-chip:hover {
+        background: rgba(255, 255, 255, 0.1);
+      }
+      .glass-panel {
+        background: rgba(15, 23, 42, 0.55) !important;
+        border: 1px solid rgba(255, 255, 255, 0.1) !important;
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+      }
+      @media (max-width: 720px) {
+        .adm-shell {
+          flex-direction: column;
+        }
+        .adm-sidebar {
+          width: auto;
+          margin: 8px;
+        }
+        .adm-grid2 {
+          grid-template-columns: 1fr;
+        }
+      }
+    `}</style>
   );
 }

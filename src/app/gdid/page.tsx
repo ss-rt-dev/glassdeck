@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 
-/** GlassDeckID (GDID) authentication portal */
 export default function GdidPortalPage() {
   const { status } = useSession();
   const router = useRouter();
@@ -16,9 +15,7 @@ export default function GdidPortalPage() {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    if (status === "authenticated") {
-      router.replace("/app");
-    }
+    if (status === "authenticated") router.replace("/app");
   }, [status, router]);
 
   async function onSubmit(e: React.FormEvent) {
@@ -45,199 +42,249 @@ export default function GdidPortalPage() {
   }
 
   return (
-    <div
-      style={{
-        minHeight: "100vh",
-        background: "#f5f5f5",
-        color: "#222",
-        fontFamily: "system-ui, -apple-system, Segoe UI, sans-serif",
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        padding: "48px 16px 32px",
-      }}
-    >
-      <div style={{ textAlign: "center", marginBottom: 36 }}>
-        <div style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
-          <span
-            style={{
-              width: 36,
-              height: 36,
-              background: "#1d4ed8",
-              borderRadius: 8,
-              display: "inline-flex",
-              alignItems: "center",
-              justifyContent: "center",
-              color: "#fff",
-              fontWeight: 800,
-              fontSize: 11,
-            }}
-          >
-            GD
-          </span>
-          <div style={{ textAlign: "left" }}>
-            <div style={{ fontWeight: 700, letterSpacing: 0.5, fontSize: 15, color: "#1e293b" }}>
-              GlassDeckID
-            </div>
-            <div style={{ fontSize: 13, color: "#64748b" }}>GDID authentication portal</div>
+    <div className="gdid-portal">
+      <div className="gdid-portal-bg" aria-hidden />
+
+      <div className="gdid-portal-inner">
+        <div className="gdid-brand">
+          <span className="gdid-mark">GD</span>
+          <div>
+            <div className="gdid-brand-title">GlassDeckID</div>
+            <div className="gdid-brand-sub">GDID authentication portal</div>
           </div>
         </div>
-      </div>
 
-      <p
-        style={{
-          textAlign: "center",
-          maxWidth: 420,
-          fontSize: 15,
-          color: "#334155",
-          marginBottom: 28,
-          lineHeight: 1.45,
-        }}
-      >
-        Sign in with your GlassDeckID (GDID) to open the editor.
-      </p>
+        <p className="gdid-lead">Sign in with your GlassDeckID to open the editor.</p>
 
-      <div style={{ width: "100%", maxWidth: 400 }}>
-        <div
-          style={{
-            background: "#fff",
-            border: "1px solid #e2e8f0",
-            borderRadius: 12,
-            padding: "28px 24px",
-            boxShadow: "0 1px 3px rgba(0,0,0,0.06)",
-          }}
-        >
-          <div style={{ textAlign: "center", marginBottom: 18 }}>
-            <div style={{ fontSize: 22, fontWeight: 800, color: "#0f172a", letterSpacing: 1 }}>
-              GDID
-            </div>
-            <p style={{ fontSize: 14, color: "#64748b", marginTop: 6 }}>
-              Username and password
-            </p>
+        <div className="gdid-card glass-panel">
+          <div className="gdid-card-head">
+            <div className="gdid-card-title">GDID</div>
+            <p>Username and password</p>
           </div>
 
           {step === "choose" ? (
-            <div style={{ textAlign: "center" }}>
+            <div className="gdid-form">
               <input
+                className="gdid-input"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 placeholder="Username"
-                style={{
-                  width: "100%",
-                  maxWidth: 240,
-                  padding: "10px 12px",
-                  border: "1px solid #93c5fd",
-                  borderRadius: 8,
-                  fontSize: 14,
-                  marginBottom: 14,
-                  outline: "none",
-                }}
+                autoComplete="username"
               />
-              <div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (!username.trim()) {
-                      setError("Enter your username");
-                      return;
-                    }
-                    setError("");
-                    setStep("password");
-                  }}
-                  style={{
-                    background: "#1d4ed8",
-                    color: "#fff",
-                    border: "none",
-                    padding: "10px 28px",
-                    fontSize: 14,
-                    fontWeight: 600,
-                    borderRadius: 8,
-                    cursor: "pointer",
-                  }}
-                >
-                  Continue
-                </button>
-              </div>
-              {error && step === "choose" && (
-                <p style={{ color: "#dc2626", fontSize: 12, marginTop: 10 }}>{error}</p>
-              )}
+              <button
+                type="button"
+                className="gdid-btn"
+                onClick={() => {
+                  if (!username.trim()) {
+                    setError("Enter your username");
+                    return;
+                  }
+                  setError("");
+                  setStep("password");
+                }}
+              >
+                Continue
+              </button>
+              {error && <p className="gdid-error">{error}</p>}
             </div>
           ) : (
-            <form onSubmit={onSubmit} style={{ textAlign: "center" }}>
-              <p style={{ fontSize: 13, color: "#475569", marginBottom: 10 }}>
+            <form className="gdid-form" onSubmit={onSubmit}>
+              <p className="gdid-userline">
                 GDID: <strong>{username}</strong>{" "}
                 <button
                   type="button"
+                  className="gdid-linkbtn"
                   onClick={() => {
                     setStep("choose");
                     setPassword("");
                     setError("");
-                  }}
-                  style={{
-                    background: "none",
-                    border: "none",
-                    color: "#2563eb",
-                    cursor: "pointer",
-                    fontSize: 12,
                   }}
                 >
                   change
                 </button>
               </p>
               <input
+                className="gdid-input"
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Password"
                 autoFocus
                 required
-                style={{
-                  width: "100%",
-                  maxWidth: 240,
-                  padding: "10px 12px",
-                  border: "1px solid #cbd5e1",
-                  borderRadius: 8,
-                  fontSize: 14,
-                  marginBottom: 14,
-                  outline: "none",
-                }}
+                autoComplete="current-password"
               />
-              {error && (
-                <p style={{ color: "#dc2626", fontSize: 12, marginBottom: 10 }}>{error}</p>
-              )}
-              <div>
-                <button
-                  type="submit"
-                  disabled={loading}
-                  style={{
-                    background: "#1d4ed8",
-                    color: "#fff",
-                    border: "none",
-                    padding: "10px 28px",
-                    fontSize: 14,
-                    fontWeight: 600,
-                    borderRadius: 8,
-                    cursor: "pointer",
-                    opacity: loading ? 0.7 : 1,
-                  }}
-                >
-                  {loading ? "…" : "Sign in"}
-                </button>
-              </div>
+              {error && <p className="gdid-error">{error}</p>}
+              <button type="submit" className="gdid-btn" disabled={loading}>
+                {loading ? "…" : "Sign in"}
+              </button>
             </form>
           )}
         </div>
+
+        <p className="gdid-footer">
+          <Link href="/login">App login</Link>
+          <span>·</span>
+          <Link href="/">Home</Link>
+        </p>
       </div>
 
-      <p style={{ marginTop: 28, fontSize: 12, color: "#94a3b8" }}>
-        <Link href="/login" style={{ color: "#64748b" }}>
-          App login
-        </Link>
-        {" · "}
-        <Link href="/" style={{ color: "#64748b" }}>
-          Home
-        </Link>
-      </p>
+      <style jsx>{`
+        .gdid-portal {
+          min-height: 100vh;
+          position: relative;
+          color: #e8eaed;
+          font-family: system-ui, -apple-system, Segoe UI, sans-serif;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          padding: 40px 16px;
+          overflow: hidden;
+        }
+        .gdid-portal-bg {
+          position: absolute;
+          inset: 0;
+          background:
+            radial-gradient(ellipse 80% 60% at 20% 10%, rgba(37, 99, 235, 0.35), transparent 55%),
+            radial-gradient(ellipse 70% 50% at 80% 90%, rgba(99, 102, 241, 0.25), transparent 50%),
+            #05070d;
+          z-index: 0;
+        }
+        .gdid-portal-inner {
+          position: relative;
+          z-index: 1;
+          width: 100%;
+          max-width: 400px;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+        }
+        .gdid-brand {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          margin-bottom: 28px;
+        }
+        .gdid-mark {
+          width: 40px;
+          height: 40px;
+          border-radius: 12px;
+          background: linear-gradient(135deg, #3b82f6, #6366f1);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-weight: 800;
+          font-size: 12px;
+          color: #fff;
+          box-shadow: 0 0 24px rgba(59, 130, 246, 0.4);
+        }
+        .gdid-brand-title {
+          font-weight: 700;
+          font-size: 16px;
+          letter-spacing: 0.3px;
+        }
+        .gdid-brand-sub {
+          font-size: 13px;
+          color: rgba(232, 234, 237, 0.55);
+        }
+        .gdid-lead {
+          text-align: center;
+          font-size: 14px;
+          color: rgba(232, 234, 237, 0.7);
+          margin-bottom: 22px;
+          line-height: 1.45;
+        }
+        .gdid-card {
+          width: 100%;
+          border-radius: 16px;
+          padding: 28px 22px;
+        }
+        .gdid-card-head {
+          text-align: center;
+          margin-bottom: 18px;
+        }
+        .gdid-card-title {
+          font-size: 22px;
+          font-weight: 800;
+          letter-spacing: 2px;
+        }
+        .gdid-card-head p {
+          font-size: 13px;
+          color: rgba(232, 234, 237, 0.55);
+          margin-top: 6px;
+        }
+        .gdid-form {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 12px;
+        }
+        .gdid-input {
+          width: 100%;
+          max-width: 260px;
+          padding: 12px 14px;
+          border-radius: 12px;
+          border: 1px solid rgba(255, 255, 255, 0.12);
+          background: rgba(0, 0, 0, 0.35);
+          color: #e8eaed;
+          font-size: 14px;
+          outline: none;
+        }
+        .gdid-input:focus {
+          border-color: rgba(96, 165, 250, 0.6);
+          box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+        }
+        .gdid-btn {
+          background: linear-gradient(135deg, #2563eb, #4f46e5);
+          color: #fff;
+          border: none;
+          padding: 11px 28px;
+          font-size: 14px;
+          font-weight: 600;
+          border-radius: 12px;
+          cursor: pointer;
+          min-width: 140px;
+        }
+        .gdid-btn:disabled {
+          opacity: 0.6;
+          cursor: not-allowed;
+        }
+        .gdid-error {
+          color: #f87171;
+          font-size: 12px;
+        }
+        .gdid-userline {
+          font-size: 13px;
+          color: rgba(232, 234, 237, 0.75);
+        }
+        .gdid-linkbtn {
+          background: none;
+          border: none;
+          color: #60a5fa;
+          cursor: pointer;
+          font-size: 12px;
+        }
+        .gdid-footer {
+          margin-top: 28px;
+          font-size: 12px;
+          color: rgba(232, 234, 237, 0.45);
+          display: flex;
+          gap: 10px;
+          align-items: center;
+        }
+        .gdid-footer a {
+          color: rgba(232, 234, 237, 0.65);
+        }
+        .gdid-footer a:hover {
+          color: #93c5fd;
+        }
+        :global(.glass-panel) {
+          background: rgba(15, 23, 42, 0.55);
+          border: 1px solid rgba(255, 255, 255, 0.1);
+          backdrop-filter: blur(20px);
+          -webkit-backdrop-filter: blur(20px);
+          box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
+        }
+      `}</style>
     </div>
   );
 }
