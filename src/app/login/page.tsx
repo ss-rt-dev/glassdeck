@@ -25,6 +25,7 @@ export default function LoginPage() {
     const result = await signIn("credentials", {
       email: email.trim().toLowerCase(),
       password,
+      portal: "app",
       redirect: false,
     });
 
@@ -93,6 +94,12 @@ export default function LoginPage() {
           No account yet?{" "}
           <Link href="/register" style={{ color: "#60a5fa", textDecoration: "none", fontWeight: 600 }}>
             Create one
+          </Link>
+        </p>
+        <p style={{ marginTop: 10, fontSize: 12, color: "var(--text-muted)", textAlign: "center" }}>
+          Workforce IAM?{" "}
+          <Link href="/iam" style={{ color: "#60a5fa", textDecoration: "none", fontWeight: 600 }}>
+            Identity portal
           </Link>
         </p>
       </div>
