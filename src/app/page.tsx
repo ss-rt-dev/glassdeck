@@ -4,6 +4,17 @@ import { useSession } from "next-auth/react";
 import Link from "next/link";
 import NetworkBackground from "@/components/NetworkBackground";
 
+function GlassDeckLogo({ size = 22 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 36 36" fill="none" aria-hidden>
+      <rect x="2" y="2" width="14" height="14" rx="3" fill="#3b82f6" />
+      <rect x="20" y="2" width="14" height="14" rx="3" fill="#60a5fa" />
+      <rect x="2" y="20" width="14" height="14" rx="3" fill="#818cf8" />
+      <rect x="20" y="20" width="14" height="14" rx="3" fill="#a5b4fc" />
+    </svg>
+  );
+}
+
 export default function Home() {
   const { data: session, status } = useSession();
   const loggedIn = status === "authenticated" && !!session;
@@ -16,7 +27,7 @@ export default function Home() {
       <div className="beta-lp-inner">
         <header className="beta-nav">
           <Link href="/" className="beta-brand">
-            <span className="beta-logo" aria-hidden />
+            <GlassDeckLogo size={20} />
             GlassDeck
             <span className="beta-pill">Beta</span>
           </Link>
@@ -125,13 +136,6 @@ export default function Home() {
           color: #f2f5fa;
           font-weight: 700;
           font-size: 15px;
-        }
-        .beta-logo {
-          width: 12px;
-          height: 12px;
-          border-radius: 2px;
-          background: #4d8dff;
-          box-shadow: 3px 3px 0 #1e4f9e;
         }
         .beta-pill {
           font-size: 10px;
