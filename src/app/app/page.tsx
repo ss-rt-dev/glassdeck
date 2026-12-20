@@ -2,7 +2,7 @@
 
 import { useSession, signOut } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState, useCallback, useRef, Suspense } from "react";
+import { useEffect, useState, useCallback, useRef, Suspense, PointerEvent as ReactPointerEvent } from "react";
 import { v4 as uuid } from "uuid";
 import { Slide, Presentation } from "@/lib/types";
 import {
@@ -23,6 +23,22 @@ const THEMES = [
   { id: "blue", name: "Blue", slideBg: "#e8f0fe", slideText: "#174ea6", slideMuted: "#1a73e8" },
   { id: "green", name: "Green", slideBg: "#e6f4ea", slideText: "#137333", slideMuted: "#188038" },
 ];
+
+const TRANSITIONS = [
+  { id: "none", name: "None" },
+  { id: "fade", name: "Fade" },
+  { id: "slide", name: "Push" },
+  { id: "scale", name: "Zoom" },
+];
+
+const ANIMATIONS = [
+  { id: "none", name: "None" },
+  { id: "appear", name: "Appear" },
+  { id: "fly-in", name: "Fly in" },
+  { id: "zoom", name: "Zoom" },
+];
+
+type DragMode = "move" | "resize" | null;
 
 function AppContent() {
   const { data: session, status } = useSession();
@@ -49,14 +65,27 @@ function AppContent() {
   const [creating, setCreating] = useState(false);
   const [query, setQuery] = useState("");
   const [showPresentSheet, setShowPresentSheet] = useState(false);
+  const [toolbar, setToolbar] = useState<"home" | "insert" | "design" | "motion" | "view">("home");
+  const [imageSelected, setImageSelected] = useState(false);
+  const [notesOpen, setNotesOpen] = useState(false);
 
   const titleRef = useRef<HTMLDivElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
+  const slideBoxRef = useRef<HTMLDivElement>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const loadedIndexRef = useRef<number>(-1);
   const typingRef = useRef(false);
   const controlsTimer = useRef<number | null>(null);
+  const dragRef = useRef<{
+    mode: DragMode;
+    startX: number;
+    startY: number;
+    origX: number;
+    origY: number;
+    origW: number;
+    origH: number;
+  } | null>(null);
 
   const theme = THEMES.find((th) => th.id === themeId) || THEMES[0];
 
@@ -90,6 +119,7 @@ function AppContent() {
           setView("editor");
           setCurrentIndex(0);
           loadedIndexRef.current = -1;
+          setImageSelected(false);
           if (p.themeId) setThemeId(p.themeId);
         } else {
           setView("dashboard");
@@ -129,6 +159,13 @@ function AppContent() {
     return updated;
   }, [pres, currentIndex, save, themeId]);
 
+  const updateSlide = useCallback((patch: Partial<Slide>) => {
+    if (!pres) return;
+    const slides = [...pres.slides];
+    slides[currentIndex] = { ...slides[currentIndex], ...patch };
+    save({ ...pres, slides, themeId });
+  }, [pres, currentIndex, save, themeId]);
+
   const loadSlide = useCallback((index: number) => {
     if (!pres) return;
     if (loadedIndexRef.current === currentIndex && titleRef.current && bodyRef.current) {
@@ -143,6 +180,7 @@ function AppContent() {
       setPres({ ...pres, slides, themeId });
     }
     loadedIndexRef.current = -1;
+    setImageSelected(false);
     setCurrentIndex(Math.max(0, Math.min(index, pres.slides.length - 1)));
   }, [pres, currentIndex, themeId]);
 
@@ -185,6 +223,7 @@ function AppContent() {
     const newSlide: Slide = {
       id: uuid(), title: "New slide", body: "Tap to add text", notes: "",
       layout: "content", image: null, shapes: [],
+      imageX: 55, imageY: 20, imageW: 40, imageH: 50,
       transition: "fade", animation: "appear", chart: null,
     };
     const slides = [...updated.slides];
@@ -193,6 +232,19 @@ function AppContent() {
     save({ ...updated, slides });
     setCurrentIndex(currentIndex + 1);
     toast(t(locale, "slideAdded"));
+  }
+
+  function duplicateSlide() {
+    if (!pres) return;
+    const updated = saveCurrent() || pres;
+    const copy = JSON.parse(JSON.stringify(updated.slides[currentIndex])) as Slide;
+    copy.id = uuid();
+    const slides = [...updated.slides];
+    slides.splice(currentIndex + 1, 0, copy);
+    loadedIndexRef.current = -1;
+    save({ ...updated, slides });
+    setCurrentIndex(currentIndex + 1);
+    toast("Slide duplicated");
   }
 
   async function startPresent(fromBeginning = false) {
@@ -245,6 +297,46 @@ function AppContent() {
     e.target.value = "";
   }
 
+  function onImagePointerDown(e: ReactPointerEvent<HTMLDivElement>, mode: DragMode) {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!pres) return;
+    const s = pres.slides[currentIndex];
+    setImageSelected(true);
+    dragRef.current = {
+      mode,
+      startX: e.clientX,
+      startY: e.clientY,
+      origX: s.imageX ?? 55,
+      origY: s.imageY ?? 20,
+      origW: s.imageW ?? 40,
+      origH: s.imageH ?? 50,
+    };
+    (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
+  }
+
+  function onImagePointerMove(e: ReactPointerEvent<HTMLDivElement>) {
+    const d = dragRef.current;
+    if (!d || !d.mode || !pres || !slideBoxRef.current) return;
+    const rect = slideBoxRef.current.getBoundingClientRect();
+    const dx = ((e.clientX - d.startX) / rect.width) * 100;
+    const dy = ((e.clientY - d.startY) / rect.height) * 100;
+
+    if (d.mode === "move") {
+      const nx = Math.max(0, Math.min(100 - d.origW, d.origX + dx));
+      const ny = Math.max(0, Math.min(100 - d.origH, d.origY + dy));
+      updateSlide({ imageX: nx, imageY: ny });
+    } else if (d.mode === "resize") {
+      const nw = Math.max(10, Math.min(100 - d.origX, d.origW + dx));
+      const nh = Math.max(10, Math.min(100 - d.origY, d.origH + dy));
+      updateSlide({ imageW: nw, imageH: nh });
+    }
+  }
+
+  function onImagePointerUp() {
+    dragRef.current = null;
+  }
+
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if (!presentMode || !pres) return;
@@ -279,6 +371,10 @@ function AppContent() {
 
   if (presentMode && pres) {
     const pSlide = pres.slides[presentIndex];
+    const ix = pSlide.imageX ?? 55;
+    const iy = pSlide.imageY ?? 20;
+    const iw = pSlide.imageW ?? 40;
+    const ih = pSlide.imageH ?? 50;
     return (
       <div
         style={{ position: "fixed", inset: 0, background: "#000", display: "flex", flexDirection: "column", zIndex: 50 }}
@@ -300,35 +396,39 @@ function AppContent() {
               flexDirection: "column",
               justifyContent: "center",
               borderRadius: 12,
+              position: "relative",
+              overflow: "hidden",
             }}
           >
-            <div style={{ fontSize: "clamp(1.5rem, 4vw, 2.6rem)", fontWeight: 600, marginBottom: 14 }}>
+            <div style={{ fontSize: "clamp(1.5rem, 4vw, 2.6rem)", fontWeight: 600, marginBottom: 14, maxWidth: pSlide.image ? "50%" : "100%" }}>
               {pSlide.title}
             </div>
-            <div style={{ fontSize: "clamp(1rem, 2vw, 1.2rem)", lineHeight: 1.55, color: theme.slideMuted, whiteSpace: "pre-wrap" }}>
+            <div style={{ fontSize: "clamp(1rem, 2vw, 1.2rem)", lineHeight: 1.55, color: theme.slideMuted, whiteSpace: "pre-wrap", maxWidth: pSlide.image ? "50%" : "100%" }}>
               {pSlide.body}
-              {pSlide.image && (
-                <img src={pSlide.image} alt="" style={{ maxWidth: "55%", maxHeight: "32%", objectFit: "contain", marginTop: 12, display: "block" }} />
-              )}
             </div>
+            {pSlide.image && (
+              <img
+                src={pSlide.image}
+                alt=""
+                style={{
+                  position: "absolute",
+                  left: `${ix}%`,
+                  top: `${iy}%`,
+                  width: `${iw}%`,
+                  height: `${ih}%`,
+                  objectFit: "contain",
+                  pointerEvents: "none",
+                }}
+              />
+            )}
           </div>
         </div>
         <div
           style={{
-            position: "fixed",
-            bottom: 20,
-            left: "50%",
-            transform: "translateX(-50%)",
-            display: "flex",
-            alignItems: "center",
-            gap: 12,
-            padding: "10px 18px",
-            borderRadius: 999,
-            background: "rgba(32,33,36,0.9)",
-            color: "#fff",
-            fontSize: 13,
-            opacity: showControls ? 1 : 0,
-            transition: "opacity .25s",
+            position: "fixed", bottom: 20, left: "50%", transform: "translateX(-50%)",
+            display: "flex", alignItems: "center", gap: 12, padding: "10px 18px",
+            borderRadius: 999, background: "rgba(32,33,36,0.9)", color: "#fff", fontSize: 13,
+            opacity: showControls ? 1 : 0, transition: "opacity .25s",
           }}
           onClick={(e) => e.stopPropagation()}
         >
@@ -343,7 +443,6 @@ function AppContent() {
     );
   }
 
-  /* ===== DASHBOARD (Google Slides home) ===== */
   if (view === "dashboard") {
     return (
       <div className="gs-shell">
@@ -357,26 +456,17 @@ function AppContent() {
             </svg>
             GlassDeck
           </div>
-          <div className="gs-search" style={{ display: "none" }} />
           <div style={{ flex: 1, maxWidth: 480, margin: "0 12px" }}>
             <div className="gs-search">
               <span style={{ color: "var(--text-faint)", fontSize: 16 }}>⌕</span>
-              <input
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder={t(locale, "presentations")}
-              />
+              <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t(locale, "presentations")} />
             </div>
           </div>
           <LanguageSwitcher locale={locale} onChange={(l) => { setLocale(l); saveLocale(l); }} />
           <span style={{ fontSize: 11, color: cloudOn ? "var(--ok)" : "var(--text-faint)", fontWeight: 600 }}>
             {cloudOn ? "Cloud" : "Local"}
           </span>
-          <div
-            className="gs-avatar"
-            onClick={() => signOut({ callbackUrl: "/login" })}
-            title={t(locale, "signOut")}
-          >
+          <div className="gs-avatar" onClick={() => signOut({ callbackUrl: "/login" })} title={t(locale, "signOut")}>
             {(session?.user?.name || "U")[0].toUpperCase()}
           </div>
         </header>
@@ -435,8 +525,11 @@ function AppContent() {
 
   if (!pres) return null;
   const slide = pres.slides[currentIndex];
+  const ix = slide.imageX ?? 55;
+  const iy = slide.imageY ?? 20;
+  const iw = slide.imageW ?? 40;
+  const ih = slide.imageH ?? 50;
 
-  /* ===== EDITOR ===== */
   return (
     <div className="gs-editor">
       <header className="gs-editor-bar">
@@ -455,10 +548,74 @@ function AppContent() {
         </div>
       </header>
 
+      {/* Tab bar like Google / Office light */}
+      <div style={{ display: "flex", gap: 2, padding: "0 8px", background: "var(--bg-card)", borderBottom: "1px solid var(--border-soft)", overflowX: "auto" }}>
+        {(["home", "insert", "design", "motion", "view"] as const).map((tab) => (
+          <button
+            key={tab}
+            onClick={() => setToolbar(tab)}
+            style={{
+              appearance: "none",
+              border: "none",
+              background: "transparent",
+              padding: "10px 14px",
+              fontSize: 13,
+              fontWeight: toolbar === tab ? 600 : 500,
+              color: toolbar === tab ? "var(--accent)" : "var(--text-muted)",
+              borderBottom: toolbar === tab ? "2px solid var(--accent)" : "2px solid transparent",
+              cursor: "pointer",
+              whiteSpace: "nowrap",
+            }}
+          >
+            {tab === "home" ? t(locale, "home") :
+              tab === "insert" ? t(locale, "insert") :
+              tab === "design" ? t(locale, "design") :
+              tab === "motion" ? t(locale, "transitions") :
+              t(locale, "view")}
+          </button>
+        ))}
+      </div>
+
       <div className="gs-action-bar">
-        <button className="gs-chip-btn" onClick={addSlide}>{t(locale, "newSlide")}</button>
-        <button className="gs-chip-btn" onClick={() => imageInputRef.current?.click()}>{t(locale, "image")}</button>
-        {THEMES.map((th) => (
+        {toolbar === "home" && (
+          <>
+            <button className="gs-chip-btn" onClick={addSlide}>{t(locale, "newSlide")}</button>
+            <button className="gs-chip-btn" onClick={duplicateSlide}>Duplicate</button>
+            <button className="gs-chip-btn" onClick={() => {
+              if (!pres || pres.slides.length <= 1) { toast(t(locale, "keepOne")); return; }
+              if (!confirm(t(locale, "deleteSlideConfirm"))) return;
+              const slides = pres.slides.filter((_, i) => i !== currentIndex);
+              loadedIndexRef.current = -1;
+              save({ ...pres, slides });
+              setCurrentIndex(Math.min(currentIndex, slides.length - 1));
+            }}>{t(locale, "delete")}</button>
+            <button className="gs-chip-btn" onClick={() => document.execCommand("bold")}>B</button>
+            <button className="gs-chip-btn" onClick={() => document.execCommand("italic")}>I</button>
+            <button className="gs-chip-btn" onClick={() => document.execCommand("underline")}>U</button>
+            <button className="gs-chip-btn" onClick={() => setNotesOpen((v) => !v)}>{t(locale, "notes")}</button>
+          </>
+        )}
+        {toolbar === "insert" && (
+          <>
+            <button className="gs-chip-btn" onClick={() => imageInputRef.current?.click()}>{t(locale, "image")}</button>
+            <button className="gs-chip-btn" onClick={() => {
+              if (!slide.image) { toast("Add an image first"); return; }
+              setImageSelected(true);
+              toast("Drag the image · corner to resize");
+            }}>Move / resize image</button>
+            <button className="gs-chip-btn" onClick={() => {
+              if (!slide.image) return;
+              updateSlide({ image: null, imageX: undefined, imageY: undefined, imageW: undefined, imageH: undefined });
+              setImageSelected(false);
+              toast("Image removed");
+            }}>Remove image</button>
+            <button className="gs-chip-btn" onClick={() => {
+              updateSlide({ imageX: 55, imageY: 20, imageW: 40, imageH: 50 });
+              setImageSelected(true);
+            }}>Reset image pos</button>
+          </>
+        )}
+        {toolbar === "design" && THEMES.map((th) => (
           <button
             key={th.id}
             className={`gs-chip-btn${themeId === th.id ? " active" : ""}`}
@@ -467,28 +624,53 @@ function AppContent() {
             {th.name}
           </button>
         ))}
-        <button
-          className="gs-chip-btn"
-          onClick={() => {
-            if (!pres || pres.slides.length <= 1) { toast(t(locale, "keepOne")); return; }
-            if (!confirm(t(locale, "deleteSlideConfirm"))) return;
-            const slides = pres.slides.filter((_, i) => i !== currentIndex);
-            loadedIndexRef.current = -1;
-            save({ ...pres, slides });
-            setCurrentIndex(Math.min(currentIndex, slides.length - 1));
-          }}
-        >
-          {t(locale, "delete")}
-        </button>
+        {toolbar === "motion" && (
+          <>
+            {TRANSITIONS.map((tr) => (
+              <button
+                key={tr.id}
+                className={`gs-chip-btn${(slide.transition || "fade") === tr.id ? " active" : ""}`}
+                onClick={() => updateSlide({ transition: tr.id })}
+              >
+                {tr.name}
+              </button>
+            ))}
+            <span style={{ width: 1, background: "var(--border)", margin: "0 4px" }} />
+            {ANIMATIONS.map((a) => (
+              <button
+                key={a.id}
+                className={`gs-chip-btn${(slide.animation || "appear") === a.id ? " active" : ""}`}
+                onClick={() => updateSlide({ animation: a.id })}
+              >
+                {a.name}
+              </button>
+            ))}
+          </>
+        )}
+        {toolbar === "view" && (
+          <>
+            <button className="gs-chip-btn" onClick={() => startPresent(false)}>{t(locale, "present")}</button>
+            <button className="gs-chip-btn" onClick={() => startPresent(true)}>{t(locale, "fromStart")}</button>
+            <button className="gs-chip-btn" onClick={() => downloadGd("gd")}>{t(locale, "downloadGd")}</button>
+            <button className="gs-chip-btn" onClick={() => downloadGd("gdf")}>{t(locale, "downloadGdf")}</button>
+            <button className="gs-chip-btn" onClick={() => fileInputRef.current?.click()}>{t(locale, "importGd")}</button>
+            <button className="gs-chip-btn" onClick={() => setNotesOpen((v) => !v)}>{t(locale, "notesPanel")}</button>
+          </>
+        )}
       </div>
 
-      <div className="gs-canvas-area">
-        <div className="gs-slide-card" style={{ background: theme.slideBg, color: theme.slideText }}>
+      <div className="gs-canvas-area" onClick={() => setImageSelected(false)}>
+        <div
+          ref={slideBoxRef}
+          className="gs-slide-card"
+          style={{ background: theme.slideBg, color: theme.slideText, position: "relative" }}
+          onClick={(e) => e.stopPropagation()}
+        >
           <div
             ref={titleRef}
             contentEditable
             suppressContentEditableWarning
-            onFocus={() => { typingRef.current = true; }}
+            onFocus={() => { typingRef.current = true; setImageSelected(false); }}
             onBlur={() => { typingRef.current = false; saveCurrent(); }}
             style={{
               fontSize: "clamp(1.25rem, 3.2vw, 2rem)",
@@ -497,13 +679,16 @@ function AppContent() {
               outline: "none",
               color: theme.slideText,
               minHeight: "1.2em",
+              maxWidth: slide.image ? "52%" : "100%",
+              position: "relative",
+              zIndex: 2,
             }}
           />
           <div
             ref={bodyRef}
             contentEditable
             suppressContentEditableWarning
-            onFocus={() => { typingRef.current = true; }}
+            onFocus={() => { typingRef.current = true; setImageSelected(false); }}
             onBlur={() => { typingRef.current = false; saveCurrent(); }}
             style={{
               fontSize: "clamp(0.95rem, 1.8vw, 1.1rem)",
@@ -513,12 +698,82 @@ function AppContent() {
               flex: 1,
               whiteSpace: "pre-wrap",
               minHeight: "2em",
+              maxWidth: slide.image ? "52%" : "100%",
+              position: "relative",
+              zIndex: 2,
             }}
           />
+
           {slide.image && (
-            <img src={slide.image} alt="" style={{ maxWidth: "50%", maxHeight: "28%", objectFit: "contain", marginTop: 8 }} />
+            <div
+              onPointerDown={(e) => onImagePointerDown(e, "move")}
+              onPointerMove={onImagePointerMove}
+              onPointerUp={onImagePointerUp}
+              onPointerCancel={onImagePointerUp}
+              onClick={(e) => { e.stopPropagation(); setImageSelected(true); }}
+              style={{
+                position: "absolute",
+                left: `${ix}%`,
+                top: `${iy}%`,
+                width: `${iw}%`,
+                height: `${ih}%`,
+                cursor: "move",
+                zIndex: 3,
+                touchAction: "none",
+                outline: imageSelected ? "2px solid #1a73e8" : "2px solid transparent",
+                outlineOffset: 2,
+                borderRadius: 4,
+              }}
+            >
+              <img
+                src={slide.image}
+                alt=""
+                draggable={false}
+                style={{ width: "100%", height: "100%", objectFit: "contain", pointerEvents: "none", userSelect: "none" }}
+              />
+              {imageSelected && (
+                <div
+                  onPointerDown={(e) => onImagePointerDown(e, "resize")}
+                  style={{
+                    position: "absolute",
+                    right: -6,
+                    bottom: -6,
+                    width: 16,
+                    height: 16,
+                    borderRadius: 3,
+                    background: "#1a73e8",
+                    border: "2px solid #fff",
+                    cursor: "nwse-resize",
+                    touchAction: "none",
+                  }}
+                />
+              )}
+            </div>
           )}
         </div>
+
+        {notesOpen && (
+          <div style={{ width: "min(920px, 100%)", marginTop: 10 }}>
+            <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-muted)", marginBottom: 4 }}>{t(locale, "notes").toUpperCase()}</div>
+            <textarea
+              value={slide.notes || ""}
+              onChange={(e) => updateSlide({ notes: e.target.value })}
+              placeholder="Speaker notes…"
+              style={{
+                width: "100%",
+                minHeight: 64,
+                borderRadius: 10,
+                border: "1px solid var(--border)",
+                background: "var(--bg-card)",
+                color: "var(--text)",
+                padding: 10,
+                fontSize: 13,
+                resize: "vertical",
+                outline: "none",
+              }}
+            />
+          </div>
+        )}
       </div>
 
       <div className="gs-filmstrip">
@@ -567,9 +822,17 @@ function AppContent() {
           reader.onload = () => {
             const updated = saveCurrent() || pres;
             const slides = [...updated.slides];
-            slides[currentIndex] = { ...slides[currentIndex], image: reader.result as string };
+            slides[currentIndex] = {
+              ...slides[currentIndex],
+              image: reader.result as string,
+              imageX: slides[currentIndex].imageX ?? 55,
+              imageY: slides[currentIndex].imageY ?? 20,
+              imageW: slides[currentIndex].imageW ?? 40,
+              imageH: slides[currentIndex].imageH ?? 50,
+            };
             save({ ...updated, slides });
-            toast(t(locale, "imageAdded"));
+            setImageSelected(true);
+            toast(t(locale, "imageAdded") + " — drag to move");
           };
           reader.readAsDataURL(file);
           e.target.value = "";
