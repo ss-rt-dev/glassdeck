@@ -17,25 +17,11 @@ import { downloadGlassDeckFile, parseGlassDeckImport } from "@/lib/gd-client";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import { Locale, detectLocale, saveLocale, t } from "@/lib/i18n";
 
-type RibbonTab = "home" | "insert" | "design" | "transitions" | "animations" | "view";
-
 const THEMES = [
-  { id: "white", name: "White", slideBg: "#ffffff", slideText: "#1a1a1a", slideMuted: "#555555" },
-  { id: "dark", name: "Dark", slideBg: "#1a1a2e", slideText: "#f0f0f0", slideMuted: "#a0a0b0" },
-  { id: "blue", name: "Blue", slideBg: "#0c1929", slideText: "#e8f0fe", slideMuted: "#8ab4f8" },
-  { id: "green", name: "Green", slideBg: "#0d1f17", slideText: "#e6f4ea", slideMuted: "#81c995" },
-];
-
-const TRANSITIONS = [
-  { id: "none", name: "None" }, { id: "fade", name: "Fade" },
-  { id: "slide", name: "Push" }, { id: "scale", name: "Zoom" },
-  { id: "up", name: "From bottom" },
-];
-
-const ANIMATIONS = [
-  { id: "none", name: "None" }, { id: "appear", name: "Appear" },
-  { id: "fly-in", name: "Fly in" }, { id: "fly-left", name: "From left" },
-  { id: "zoom", name: "Zoom" },
+  { id: "white", name: "White", slideBg: "#ffffff", slideText: "#202124", slideMuted: "#5f6368" },
+  { id: "dark", name: "Dark", slideBg: "#202124", slideText: "#e8eaed", slideMuted: "#9aa0a6" },
+  { id: "blue", name: "Blue", slideBg: "#e8f0fe", slideText: "#174ea6", slideMuted: "#1a73e8" },
+  { id: "green", name: "Green", slideBg: "#e6f4ea", slideText: "#137333", slideMuted: "#188038" },
 ];
 
 function AppContent() {
@@ -55,17 +41,14 @@ function AppContent() {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [presentMode, setPresentMode] = useState(false);
   const [presentIndex, setPresentIndex] = useState(0);
-  const [showPresenterNotes, setShowPresenterNotes] = useState(false);
   const [showControls, setShowControls] = useState(true);
   const [toastMsg, setToastMsg] = useState("");
-  const [ribbonTab, setRibbonTab] = useState<RibbonTab>("home");
-  const [notesVisible, setNotesVisible] = useState(true);
   const [themeId, setThemeId] = useState("white");
-  const [globalTransition, setGlobalTransition] = useState("fade");
-  const [globalAnimation, setGlobalAnimation] = useState("appear");
   const [locale, setLocale] = useState<Locale>("en");
   const [cloudOn, setCloudOn] = useState(false);
   const [creating, setCreating] = useState(false);
+  const [query, setQuery] = useState("");
+  const [showPresentSheet, setShowPresentSheet] = useState(false);
 
   const titleRef = useRef<HTMLDivElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -79,7 +62,6 @@ function AppContent() {
 
   useEffect(() => { setLocale(detectLocale()); }, []);
   useEffect(() => { if (status === "unauthenticated") router.replace("/login"); }, [status, router]);
-
   useEffect(() => {
     if (status !== "authenticated") return;
     setActiveUser(userId);
@@ -110,7 +92,6 @@ function AppContent() {
           loadedIndexRef.current = -1;
           if (p.themeId) setThemeId(p.themeId);
         } else {
-          // Don't bounce away immediately if we just created — keep dashboard
           setView("dashboard");
           setPres(null);
           router.replace("/app");
@@ -158,9 +139,8 @@ function AppContent() {
       if (!(titleTxt || "").trim() && (prev.title || "").trim()) titleTxt = prev.title;
       if (!(bodyTxt || "").trim() && (prev.body || "").trim()) bodyTxt = prev.body;
       slides[currentIndex] = { ...prev, title: titleTxt, body: bodyTxt };
-      const updated = { ...pres, slides, themeId };
-      setPres(updated);
-      upsertPresentation(updated);
+      upsertPresentation({ ...pres, slides, themeId });
+      setPres({ ...pres, slides, themeId });
     }
     loadedIndexRef.current = -1;
     setCurrentIndex(Math.max(0, Math.min(index, pres.slides.length - 1)));
@@ -203,9 +183,9 @@ function AppContent() {
     if (!pres) return;
     const updated = saveCurrent() || pres;
     const newSlide: Slide = {
-      id: uuid(), title: "New slide", body: "Click to add text", notes: "",
+      id: uuid(), title: "New slide", body: "Tap to add text", notes: "",
       layout: "content", image: null, shapes: [],
-      transition: globalTransition, animation: globalAnimation, chart: null,
+      transition: "fade", animation: "appear", chart: null,
     };
     const slides = [...updated.slides];
     slides.splice(currentIndex + 1, 0, newSlide);
@@ -217,9 +197,9 @@ function AppContent() {
 
   async function startPresent(fromBeginning = false) {
     if (!pres) return;
+    setShowPresentSheet(false);
     saveCurrent();
     setPresentIndex(fromBeginning ? 0 : currentIndex);
-    setShowPresenterNotes(false);
     setShowControls(true);
     setPresentMode(true);
     try { await document.documentElement.requestFullscreen?.(); } catch {}
@@ -247,9 +227,9 @@ function AppContent() {
     const file = e.target.files?.[0];
     if (!file) return;
     const reader = new FileReader();
-    reader.onload = async (ev) => {
+    reader.onload = () => {
       try {
-        const src = parseGlassDeckImport(ev.target?.result as string);
+        const src = parseGlassDeckImport(reader.result as string);
         const imported: Presentation = {
           id: uuid(), title: src.title || "Imported", slides: src.slides,
           updatedAt: new Date().toISOString(), themeId: src.themeId,
@@ -270,7 +250,6 @@ function AppContent() {
       if (!presentMode || !pres) return;
       bumpControls();
       if (e.key === "Escape") exitPresent();
-      if (e.key === "n" || e.key === "N") setShowPresenterNotes((v) => !v);
       if (e.key === "ArrowRight" || e.key === " " || e.key === "PageDown") {
         e.preventDefault();
         if (presentIndex < pres.slides.length - 1) setPresentIndex(presentIndex + 1);
@@ -279,109 +258,175 @@ function AppContent() {
         e.preventDefault();
         if (presentIndex > 0) setPresentIndex(presentIndex - 1);
       }
-      if (e.key === "Home") { e.preventDefault(); setPresentIndex(0); }
-      if (e.key === "End") { e.preventDefault(); setPresentIndex(pres.slides.length - 1); }
-      if (e.key === "f" || e.key === "F") {
-        if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
-        else document.exitFullscreen?.();
-      }
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   });
 
+  const filtered = presentations.filter((p) =>
+    !query.trim() ||
+    (p.title || "").toLowerCase().includes(query.toLowerCase()) ||
+    (p.slides[0]?.title || "").toLowerCase().includes(query.toLowerCase())
+  );
+
   if (status === "loading") {
-    return <div style={{ display: "flex", height: "100vh", alignItems: "center", justifyContent: "center" }}><p style={{ color: "var(--text-muted)" }}>{t(locale, "loading")}</p></div>;
+    return (
+      <div className="gs-shell" style={{ alignItems: "center", justifyContent: "center" }}>
+        <p style={{ color: "var(--text-muted)" }}>{t(locale, "loading")}</p>
+      </div>
+    );
   }
 
   if (presentMode && pres) {
     const pSlide = pres.slides[presentIndex];
-    const tr = pSlide.transition || globalTransition || "fade";
-    const anim = pSlide.animation || globalAnimation || "appear";
     return (
-      <div style={{ position: "fixed", inset: 0, background: "#000", display: "flex", flexDirection: "column", zIndex: 50, cursor: showControls ? "default" : "none" }}
+      <div
+        style={{ position: "fixed", inset: 0, background: "#000", display: "flex", flexDirection: "column", zIndex: 50 }}
         onMouseMove={bumpControls}
-        onClick={() => { bumpControls(); if (presentIndex < pres.slides.length - 1) setPresentIndex(presentIndex + 1); }}>
-        <style>{`@keyframes gdFade{from{opacity:0}to{opacity:1}}@keyframes gdSlide{from{opacity:0;transform:translateX(60px)}to{opacity:1;transform:none}}@keyframes gdScale{from{opacity:0;transform:scale(.88)}to{opacity:1;transform:none}}@keyframes gdUp{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:none}}@keyframes gdAn{from{opacity:0}to{opacity:1}}@keyframes gdFly{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}.tr-fade{animation:gdFade .4s ease both}.tr-slide{animation:gdSlide .45s ease both}.tr-scale{animation:gdScale .4s ease both}.tr-up{animation:gdUp .45s ease both}.tr-none{opacity:1}.an-appear{animation:gdAn .5s ease .1s both}.an-fly-in{animation:gdFly .55s ease .1s both}.an-fly-left{animation:gdFly .5s ease .1s both}.an-zoom{animation:gdScale .5s ease .1s both}.an-none{opacity:1}.an-delay{animation-delay:.25s!important}`}</style>
-        <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", padding: showPresenterNotes ? "12px 12px 0" : 0 }}>
-          <div key={presentIndex} className={tr === "slide" ? "tr-slide" : tr === "scale" ? "tr-scale" : tr === "up" ? "tr-up" : tr === "none" ? "tr-none" : "tr-fade"}
-            style={{ width: "min(1100px, 94vw)", aspectRatio: "16/9", background: theme.slideBg, color: theme.slideText, padding: "2rem 3rem", display: "flex", flexDirection: "column", justifyContent: "center", borderRadius: 14, boxShadow: "0 24px 60px rgba(0,0,0,.55)" }}>
-            <div className={anim === "fly-in" ? "an-fly-in" : anim === "fly-left" ? "an-fly-left" : anim === "zoom" ? "an-zoom" : anim === "none" ? "an-none" : "an-appear"} style={{ fontSize: "clamp(1.6rem, 4vw, 2.8rem)", fontWeight: 600, marginBottom: 16 }}>{pSlide.title}</div>
-            <div className={(anim === "fly-in" ? "an-fly-in" : anim === "none" ? "an-none" : "an-appear") + " an-delay"} style={{ fontSize: "clamp(1rem, 2vw, 1.25rem)", lineHeight: 1.55, color: theme.slideMuted, whiteSpace: "pre-wrap" }}>
+        onClick={() => {
+          bumpControls();
+          if (presentIndex < pres.slides.length - 1) setPresentIndex(presentIndex + 1);
+        }}
+      >
+        <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", padding: 12 }}>
+          <div
+            style={{
+              width: "min(1100px, 96vw)",
+              aspectRatio: "16/9",
+              background: theme.slideBg,
+              color: theme.slideText,
+              padding: "2rem 2.4rem",
+              display: "flex",
+              flexDirection: "column",
+              justifyContent: "center",
+              borderRadius: 12,
+            }}
+          >
+            <div style={{ fontSize: "clamp(1.5rem, 4vw, 2.6rem)", fontWeight: 600, marginBottom: 14 }}>
+              {pSlide.title}
+            </div>
+            <div style={{ fontSize: "clamp(1rem, 2vw, 1.2rem)", lineHeight: 1.55, color: theme.slideMuted, whiteSpace: "pre-wrap" }}>
               {pSlide.body}
-              {pSlide.image && <img src={pSlide.image} alt="" style={{ maxWidth: "60%", maxHeight: "35%", objectFit: "contain", marginTop: 14, display: "block" }} />}
+              {pSlide.image && (
+                <img src={pSlide.image} alt="" style={{ maxWidth: "55%", maxHeight: "32%", objectFit: "contain", marginTop: 12, display: "block" }} />
+              )}
             </div>
           </div>
         </div>
-        {showPresenterNotes && (
-          <div onClick={(e) => e.stopPropagation()} className="glass-strong" style={{ maxHeight: "22vh", overflow: "auto", margin: "10px 16px 48px", padding: "12px 16px", borderRadius: 12, color: "#ddd", fontSize: 14 }}>
-            <div style={{ fontSize: 11, fontWeight: 700, color: "#9aa6bf", marginBottom: 6 }}>{t(locale, "presenterNotes")}</div>
-            {pSlide.notes?.trim() || t(locale, "noNotes")}
-          </div>
-        )}
-        <div style={{ position: "fixed", top: 14, right: 14, display: "flex", gap: 8, opacity: showControls ? 1 : 0, transition: "opacity .25s", zIndex: 60 }} onClick={(e) => e.stopPropagation()}>
-          <button onClick={() => setShowPresenterNotes((v) => !v)} className="gd-ghost-btn">{t(locale, "notes")} (N)</button>
-          <button onClick={exitPresent} className="gd-ghost-btn">{t(locale, "endShow")}</button>
-        </div>
-        <div className="glass-strong" style={{ position: "fixed", bottom: 16, left: "50%", transform: "translateX(-50%)", display: "flex", alignItems: "center", gap: 10, padding: "8px 16px", borderRadius: 999, color: "#ccc", fontSize: 12, opacity: showControls ? 1 : 0, transition: "opacity .25s", zIndex: 60 }} onClick={(e) => e.stopPropagation()}>
-          <button onClick={() => presentIndex > 0 && setPresentIndex(presentIndex - 1)} style={{ background: "transparent", border: "none", color: "#eee", cursor: "pointer", fontSize: 16 }}>‹</button>
+        <div
+          style={{
+            position: "fixed",
+            bottom: 20,
+            left: "50%",
+            transform: "translateX(-50%)",
+            display: "flex",
+            alignItems: "center",
+            gap: 12,
+            padding: "10px 18px",
+            borderRadius: 999,
+            background: "rgba(32,33,36,0.9)",
+            color: "#fff",
+            fontSize: 13,
+            opacity: showControls ? 1 : 0,
+            transition: "opacity .25s",
+          }}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <button onClick={() => presentIndex > 0 && setPresentIndex(presentIndex - 1)} style={{ background: "transparent", border: "none", color: "#fff", fontSize: 18, cursor: "pointer" }}>‹</button>
           <span>{presentIndex + 1} / {pres.slides.length}</span>
-          <button onClick={() => presentIndex < pres.slides.length - 1 && setPresentIndex(presentIndex + 1)} style={{ background: "transparent", border: "none", color: "#eee", cursor: "pointer", fontSize: 16 }}>›</button>
+          <button onClick={() => presentIndex < pres.slides.length - 1 && setPresentIndex(presentIndex + 1)} style={{ background: "transparent", border: "none", color: "#fff", fontSize: 18, cursor: "pointer" }}>›</button>
+          <button onClick={exitPresent} style={{ marginLeft: 8, background: "transparent", border: "1px solid rgba(255,255,255,0.3)", color: "#fff", borderRadius: 16, padding: "4px 12px", fontSize: 12, cursor: "pointer" }}>
+            {t(locale, "endShow")}
+          </button>
         </div>
       </div>
     );
   }
 
+  /* ===== DASHBOARD (Google Slides home) ===== */
   if (view === "dashboard") {
     return (
-      <div className="gd-shell">
-        <header className="gd-topbar glass-strong" style={{ justifyContent: "space-between" }}>
-          <div style={{ fontWeight: 700, fontSize: 15, display: "flex", alignItems: "center", gap: 10 }}>
-            <svg width="22" height="22" viewBox="0 0 36 36" fill="none">
-              <rect x="2" y="2" width="14" height="14" rx="3" fill="#3b82f6" />
-              <rect x="20" y="2" width="14" height="14" rx="3" fill="#60a5fa" />
-              <rect x="2" y="20" width="14" height="14" rx="3" fill="#818cf8" />
-              <rect x="20" y="20" width="14" height="14" rx="3" fill="#a5b4fc" />
+      <div className="gs-shell">
+        <header className="gs-topbar">
+          <div style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 700, fontSize: 16 }}>
+            <svg width="22" height="22" viewBox="0 0 36 36" fill="none" aria-hidden>
+              <rect x="2" y="2" width="14" height="14" rx="3" fill="#1a73e8" />
+              <rect x="20" y="2" width="14" height="14" rx="3" fill="#8ab4f8" />
+              <rect x="2" y="20" width="14" height="14" rx="3" fill="#4285f4" />
+              <rect x="20" y="20" width="14" height="14" rx="3" fill="#aecbfa" />
             </svg>
             GlassDeck
           </div>
-          <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-            <LanguageSwitcher locale={locale} onChange={(l) => { setLocale(l); saveLocale(l); }} />
-            <span className={`gd-chip${cloudOn ? " on" : ""}`}>{cloudOn ? t(locale, "cloud") : t(locale, "local")}</span>
-            <button onClick={() => fileInputRef.current?.click()} className="gd-ghost-btn">{t(locale, "importGd")}</button>
-            <button onClick={handleNew} className="gd-present-btn" disabled={creating}>{creating ? "…" : t(locale, "new")}</button>
-            <div onClick={() => signOut({ callbackUrl: "/login" })} title={t(locale, "signOut")} style={{ width: 32, height: 32, borderRadius: "50%", background: "linear-gradient(135deg,#3b82f6,#6366f1)", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 600, fontSize: 12, cursor: "pointer" }}>
-              {(session?.user?.name || "U")[0].toUpperCase()}
+          <div className="gs-search" style={{ display: "none" }} />
+          <div style={{ flex: 1, maxWidth: 480, margin: "0 12px" }}>
+            <div className="gs-search">
+              <span style={{ color: "var(--text-faint)", fontSize: 16 }}>⌕</span>
+              <input
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={t(locale, "presentations")}
+              />
             </div>
+          </div>
+          <LanguageSwitcher locale={locale} onChange={(l) => { setLocale(l); saveLocale(l); }} />
+          <span style={{ fontSize: 11, color: cloudOn ? "var(--ok)" : "var(--text-faint)", fontWeight: 600 }}>
+            {cloudOn ? "Cloud" : "Local"}
+          </span>
+          <div
+            className="gs-avatar"
+            onClick={() => signOut({ callbackUrl: "/login" })}
+            title={t(locale, "signOut")}
+          >
+            {(session?.user?.name || "U")[0].toUpperCase()}
           </div>
         </header>
-        <main style={{ flex: 1, overflow: "auto", padding: "8px 4px" }}>
-          <div style={{ maxWidth: 1040, margin: "0 auto" }}>
-            <h1 style={{ fontSize: 24, fontWeight: 700, marginBottom: 6, letterSpacing: -0.3 }}>{t(locale, "presentations")}</h1>
-            <p style={{ color: "var(--text-muted)", marginBottom: 22, fontSize: 14 }}>{t(locale, "subtitle")}</p>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(210px, 1fr))", gap: 16 }}>
-              <button onClick={handleNew} className="glass" disabled={creating} style={{ aspectRatio: "16/10", borderRadius: 14, cursor: "pointer", color: "var(--text-muted)", fontSize: 13, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 8 }}>
-                <span style={{ fontSize: 30, color: "#60a5fa" }}>+</span>
-                {creating ? "…" : t(locale, "newPresentation")}
-              </button>
-              {presentations.map((p) => (
-                <div key={p.id} onClick={() => router.push(`/app?id=${p.id}`)} className="glass" style={{ aspectRatio: "16/10", borderRadius: 14, cursor: "pointer", display: "flex", flexDirection: "column", overflow: "hidden" }}>
-                  <div style={{ flex: 1, background: "rgba(255,255,255,0.03)", display: "flex", alignItems: "center", justifyContent: "center", padding: 12, position: "relative" }}>
-                    <div style={{ textAlign: "center" }}>
-                      <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 4 }}>{p.slides[0]?.title || t(locale, "empty")}</div>
-                      <div style={{ fontSize: 11, color: "var(--text-muted)" }}>{p.slides.length} {t(locale, "slides")}</div>
+
+        <main className="gs-main">
+          <div className="gs-section-label">{t(locale, "presentations")}</div>
+          <div className="gs-grid">
+            <button className="gs-new-card" onClick={handleNew} disabled={creating}>
+              <span style={{ fontSize: 28, lineHeight: 1 }}>+</span>
+              {creating ? "…" : t(locale, "newPresentation")}
+            </button>
+            {filtered.map((p) => (
+              <div key={p.id} className="gs-card" onClick={() => router.push(`/app?id=${p.id}`)}>
+                <div className="gs-card-thumb">
+                  <div style={{ textAlign: "center", width: "100%" }}>
+                    <div style={{ fontSize: 12, fontWeight: 600, color: "var(--text)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                      {p.slides[0]?.title || t(locale, "empty")}
                     </div>
-                    <button onClick={(e) => { e.stopPropagation(); if (confirm(t(locale, "deleteConfirm"))) { deletePresentation(p.id); refreshList(); } }} style={{ position: "absolute", top: 8, right: 8, width: 26, height: 26, borderRadius: 8, border: "1px solid rgba(255,255,255,0.12)", background: "rgba(0,0,0,0.35)", color: "#fca5a5", cursor: "pointer", fontSize: 14 }}>×</button>
+                    <div style={{ fontSize: 10, color: "var(--text-faint)", marginTop: 4 }}>
+                      {p.slides.length} {t(locale, "slides")}
+                    </div>
                   </div>
-                  <div style={{ padding: "10px 12px" }}>
-                    <div style={{ fontWeight: 600, fontSize: 13 }}>{p.title || t(locale, "untitled")}</div>
-                    <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 3 }}>{new Date(p.updatedAt).toLocaleDateString()}</div>
-                  </div>
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      if (confirm(t(locale, "deleteConfirm"))) {
+                        deletePresentation(p.id);
+                        refreshList();
+                      }
+                    }}
+                    style={{
+                      position: "absolute", top: 6, right: 6,
+                      width: 28, height: 28, borderRadius: "50%",
+                      border: "none", background: "rgba(0,0,0,0.08)",
+                      color: "var(--text-muted)", cursor: "pointer", fontSize: 14,
+                    }}
+                  >
+                    ×
+                  </button>
                 </div>
-              ))}
-            </div>
+                <div className="gs-card-body">
+                  <div className="gs-card-title">{p.title || t(locale, "untitled")}</div>
+                  <div className="gs-card-meta">{new Date(p.updatedAt).toLocaleDateString()}</div>
+                </div>
+              </div>
+            ))}
           </div>
         </main>
+
+        <button className="gs-fab" onClick={handleNew} disabled={creating} aria-label="New">+</button>
         <input ref={fileInputRef} type="file" accept=".gd,.gdf,.json" style={{ display: "none" }} onChange={handleImport} />
         {toastMsg && <div className="toast show">{toastMsg}</div>}
       </div>
@@ -390,136 +435,146 @@ function AppContent() {
 
   if (!pres) return null;
   const slide = pres.slides[currentIndex];
-  const RBtn = ({ label, onClick }: { label: string; onClick?: () => void }) => (
-    <button onClick={onClick} className="gd-tool">{label}</button>
-  );
 
+  /* ===== EDITOR ===== */
   return (
-    <div className="gd-shell">
-      <div className="gd-topbar glass-strong">
-        <button onClick={() => { saveCurrent(); router.push("/app"); }} className="gd-ghost-btn" style={{ padding: "6px 10px" }}>←</button>
-        <input value={pres.title} onChange={(e) => save({ ...pres, title: e.target.value })} style={{ background: "transparent", border: "none", color: "#f4f6fb", fontSize: 14, fontWeight: 600, outline: "none", minWidth: 80, maxWidth: 240 }} />
-        <div style={{ flex: 1 }} />
-        <LanguageSwitcher locale={locale} onChange={(l) => { setLocale(l); saveLocale(l); }} />
-        <span className={`gd-chip${cloudOn ? " on" : ""}`}>{cloudOn ? t(locale, "cloud") : t(locale, "local")}</span>
-        <button onClick={() => startPresent(true)} className="gd-ghost-btn">{t(locale, "fromStart")}</button>
-        <button onClick={() => startPresent(false)} className="gd-present-btn">▶ {t(locale, "present")}</button>
-        <div onClick={() => signOut({ callbackUrl: "/login" })} style={{ width: 30, height: 30, borderRadius: "50%", background: "linear-gradient(135deg,#3b82f6,#6366f1)", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 600, fontSize: 11, cursor: "pointer" }}>
+    <div className="gs-editor">
+      <header className="gs-editor-bar">
+        <button className="gs-icon-btn" onClick={() => { saveCurrent(); router.push("/app"); }} aria-label="Back">←</button>
+        <input
+          className="gs-title-input"
+          value={pres.title}
+          onChange={(e) => save({ ...pres, title: e.target.value })}
+        />
+        <button className="gs-play-btn" onClick={() => setShowPresentSheet(true)} title={t(locale, "present")}>
+          ▶
+        </button>
+        <button className="gs-icon-btn" onClick={() => downloadGd("gd")} title=".gd">↓</button>
+        <div className="gs-avatar" onClick={() => signOut({ callbackUrl: "/login" })}>
           {(session?.user?.name || "U")[0].toUpperCase()}
         </div>
-      </div>
+      </header>
 
-      <div className="gd-tabs glass">
-        {(["home", "insert", "design", "transitions", "animations", "view"] as RibbonTab[]).map((tab) => {
-          const labels: Record<string, string> = {
-            home: t(locale, "home"), insert: t(locale, "insert"), design: t(locale, "design"),
-            transitions: t(locale, "transitions"), animations: t(locale, "animations"), view: t(locale, "view"),
-          };
-          return (
-            <button key={tab} onClick={() => setRibbonTab(tab)} className={`gd-tab${ribbonTab === tab ? " active" : ""}`}>{labels[tab]}</button>
-          );
-        })}
-      </div>
-
-      <div className="gd-toolbar glass">
-        {ribbonTab === "home" && (<>
-          <RBtn label={t(locale, "newSlide")} onClick={addSlide} />
-          <RBtn label={t(locale, "delete")} onClick={() => {
+      <div className="gs-action-bar">
+        <button className="gs-chip-btn" onClick={addSlide}>{t(locale, "newSlide")}</button>
+        <button className="gs-chip-btn" onClick={() => imageInputRef.current?.click()}>{t(locale, "image")}</button>
+        {THEMES.map((th) => (
+          <button
+            key={th.id}
+            className={`gs-chip-btn${themeId === th.id ? " active" : ""}`}
+            onClick={() => { setThemeId(th.id); save({ ...pres, themeId: th.id }); }}
+          >
+            {th.name}
+          </button>
+        ))}
+        <button
+          className="gs-chip-btn"
+          onClick={() => {
             if (!pres || pres.slides.length <= 1) { toast(t(locale, "keepOne")); return; }
             if (!confirm(t(locale, "deleteSlideConfirm"))) return;
             const slides = pres.slides.filter((_, i) => i !== currentIndex);
             loadedIndexRef.current = -1;
             save({ ...pres, slides });
             setCurrentIndex(Math.min(currentIndex, slides.length - 1));
-          }} />
-        </>)}
-        {ribbonTab === "insert" && <RBtn label={t(locale, "image")} onClick={() => imageInputRef.current?.click()} />}
-        {ribbonTab === "design" && THEMES.map((th) => (
-          <button key={th.id} onClick={() => { setThemeId(th.id); save({ ...pres, themeId: th.id }); }} title={th.name}
-            style={{ width: 48, height: 30, borderRadius: 8, marginRight: 4, cursor: "pointer", flexShrink: 0, border: themeId === th.id ? "2px solid #3b82f6" : "1px solid rgba(255,255,255,0.12)", background: th.slideBg }} />
-        ))}
-        {ribbonTab === "transitions" && TRANSITIONS.map((trItem) => (
-          <RBtn key={trItem.id} label={trItem.name} onClick={() => {
-            setGlobalTransition(trItem.id);
-            const slides = [...pres.slides];
-            slides[currentIndex] = { ...slides[currentIndex], transition: trItem.id };
-            save({ ...pres, slides });
-            toast(trItem.name);
-          }} />
-        ))}
-        {ribbonTab === "animations" && ANIMATIONS.map((a) => (
-          <RBtn key={a.id} label={a.name} onClick={() => {
-            setGlobalAnimation(a.id);
-            const slides = [...pres.slides];
-            slides[currentIndex] = { ...slides[currentIndex], animation: a.id };
-            save({ ...pres, slides });
-            toast(a.name);
-          }} />
-        ))}
-        {ribbonTab === "view" && (<>
-          <RBtn label={t(locale, "downloadGd")} onClick={() => downloadGd("gd")} />
-          <RBtn label={t(locale, "downloadGdf")} onClick={() => downloadGd("gdf")} />
-          <RBtn label={t(locale, "importGd")} onClick={() => fileInputRef.current?.click()} />
-          <RBtn label={t(locale, "notesPanel")} onClick={() => setNotesVisible(!notesVisible)} />
-        </>)}
+          }}
+        >
+          {t(locale, "delete")}
+        </button>
       </div>
 
-      <div className="gd-main">
-        <aside className="gd-sidebar glass">
-          {pres.slides.map((s, i) => (
-            <div key={s.id} onClick={() => loadSlide(i)} className={`gd-thumb${i === currentIndex ? " active" : ""}`} style={{ background: theme.slideBg }}>
-              <div style={{ fontSize: 10, fontWeight: 600, color: theme.slideText, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{i + 1}. {s.title || "Untitled"}</div>
-            </div>
-          ))}
-          <button onClick={addSlide} className="gd-ghost-btn" style={{ width: "100%" }}>+ {t(locale, "newSlide")}</button>
-        </aside>
-
-        <div className="gd-canvas-wrap glass">
-          <div className="gd-canvas">
-            <div className="gd-slide" style={{ background: theme.slideBg, color: theme.slideText }}>
-              <div ref={titleRef} contentEditable suppressContentEditableWarning
-                onFocus={() => { typingRef.current = true; }}
-                onBlur={() => { typingRef.current = false; saveCurrent(); }}
-                style={{ fontSize: "clamp(1.3rem, 3vw, 2.2rem)", fontWeight: 600, marginBottom: 10, outline: "none", color: theme.slideText, minHeight: "1.2em" }}
-              />
-              <div ref={bodyRef} contentEditable suppressContentEditableWarning
-                onFocus={() => { typingRef.current = true; }}
-                onBlur={() => { typingRef.current = false; saveCurrent(); }}
-                style={{ fontSize: "clamp(0.9rem, 1.6vw, 1.1rem)", lineHeight: 1.55, color: theme.slideMuted, outline: "none", flex: 1, whiteSpace: "pre-wrap", minHeight: "2em" }}
-              />
-              {slide.image && <img src={slide.image} alt="" style={{ maxWidth: "55%", maxHeight: "28%", objectFit: "contain", marginTop: 8 }} />}
-            </div>
-          </div>
-          {notesVisible && (
-            <div className="gd-notes">
-              <div style={{ fontSize: 10, fontWeight: 700, color: "var(--text-muted)", marginBottom: 2, letterSpacing: 0.6 }}>{t(locale, "notes").toUpperCase()}</div>
-              <textarea value={slide.notes || ""} onChange={(e) => {
-                const slides = [...pres.slides];
-                slides[currentIndex] = { ...slides[currentIndex], notes: e.target.value };
-                setPres({ ...pres, slides });
-                upsertPresentation({ ...pres, slides });
-              }} placeholder="…" style={{ width: "100%", background: "transparent", border: "none", color: "#c9d2e6", fontSize: 13, resize: "none", minHeight: 36, outline: "none" }} />
-            </div>
+      <div className="gs-canvas-area">
+        <div className="gs-slide-card" style={{ background: theme.slideBg, color: theme.slideText }}>
+          <div
+            ref={titleRef}
+            contentEditable
+            suppressContentEditableWarning
+            onFocus={() => { typingRef.current = true; }}
+            onBlur={() => { typingRef.current = false; saveCurrent(); }}
+            style={{
+              fontSize: "clamp(1.25rem, 3.2vw, 2rem)",
+              fontWeight: 600,
+              marginBottom: 12,
+              outline: "none",
+              color: theme.slideText,
+              minHeight: "1.2em",
+            }}
+          />
+          <div
+            ref={bodyRef}
+            contentEditable
+            suppressContentEditableWarning
+            onFocus={() => { typingRef.current = true; }}
+            onBlur={() => { typingRef.current = false; saveCurrent(); }}
+            style={{
+              fontSize: "clamp(0.95rem, 1.8vw, 1.1rem)",
+              lineHeight: 1.55,
+              color: theme.slideMuted,
+              outline: "none",
+              flex: 1,
+              whiteSpace: "pre-wrap",
+              minHeight: "2em",
+            }}
+          />
+          {slide.image && (
+            <img src={slide.image} alt="" style={{ maxWidth: "50%", maxHeight: "28%", objectFit: "contain", marginTop: 8 }} />
           )}
         </div>
       </div>
 
-      <div className="gd-status">{currentIndex + 1}/{pres.slides.length}</div>
+      <div className="gs-filmstrip">
+        {pres.slides.map((s, i) => (
+          <div
+            key={s.id}
+            className={`gs-thumb${i === currentIndex ? " active" : ""}`}
+            onClick={() => loadSlide(i)}
+            style={{ background: theme.slideBg }}
+          >
+            <div style={{ fontSize: 9, fontWeight: 600, color: theme.slideText, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+              {s.title || "…"}
+            </div>
+            <span className="gs-thumb-num">{i + 1}</span>
+          </div>
+        ))}
+        <button className="gs-add-slide" onClick={addSlide} aria-label="Add slide">+</button>
+      </div>
 
-      <input ref={imageInputRef} type="file" accept="image/*" style={{ display: "none" }} onChange={(e) => {
-        const file = e.target.files?.[0];
-        if (!file || !pres) return;
-        const reader = new FileReader();
-        reader.onload = (ev) => {
-          const updated = saveCurrent() || pres;
-          const slides = [...updated.slides];
-          slides[currentIndex] = { ...slides[currentIndex], image: ev.target?.result as string };
-          save({ ...updated, slides });
-          toast(t(locale, "imageAdded"));
-        };
-        reader.readAsDataURL(file);
-        e.target.value = "";
-      }} />
+      {showPresentSheet && (
+        <div className="gs-sheet" onClick={() => setShowPresentSheet(false)}>
+          <div className="gs-sheet-panel" onClick={(e) => e.stopPropagation()}>
+            <div className="gs-sheet-handle" />
+            <button className="gs-sheet-item" onClick={() => startPresent(false)}>
+              <span>▶</span> {t(locale, "present")}
+            </button>
+            <button className="gs-sheet-item" onClick={() => startPresent(true)}>
+              <span>↻</span> {t(locale, "fromStart")}
+            </button>
+            <button className="gs-sheet-item" onClick={() => { setShowPresentSheet(false); downloadGd("gd"); }}>
+              <span>↓</span> {t(locale, "downloadGd")}
+            </button>
+          </div>
+        </div>
+      )}
+
+      <input
+        ref={imageInputRef}
+        type="file"
+        accept="image/*"
+        style={{ display: "none" }}
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (!file || !pres) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            const updated = saveCurrent() || pres;
+            const slides = [...updated.slides];
+            slides[currentIndex] = { ...slides[currentIndex], image: reader.result as string };
+            save({ ...updated, slides });
+            toast(t(locale, "imageAdded"));
+          };
+          reader.readAsDataURL(file);
+          e.target.value = "";
+        }}
+      />
       <input ref={fileInputRef} type="file" accept=".gd,.gdf,.json" style={{ display: "none" }} onChange={handleImport} />
       {toastMsg && <div className="toast show">{toastMsg}</div>}
     </div>
@@ -528,7 +583,7 @@ function AppContent() {
 
 export default function AppPage() {
   return (
-    <Suspense fallback={<div style={{ display: "flex", height: "100vh", alignItems: "center", justifyContent: "center" }}><p style={{ color: "var(--text-muted)" }}>Loading…</p></div>}>
+    <Suspense fallback={<div className="gs-shell" style={{ alignItems: "center", justifyContent: "center" }}><p style={{ color: "var(--text-muted)" }}>Loading…</p></div>}>
       <AppContent />
     </Suspense>
   );
