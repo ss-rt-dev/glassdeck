@@ -1,287 +1,439 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import { useSession } from "next-auth/react";
 import Link from "next/link";
-import NetworkBackground from "@/components/NetworkBackground";
 
-function GlassDeckLogo({ size = 22 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 36 36" fill="none" aria-hidden>
-      <rect x="2" y="2" width="14" height="14" rx="3" fill="#3b82f6" />
-      <rect x="20" y="2" width="14" height="14" rx="3" fill="#60a5fa" />
-      <rect x="2" y="20" width="14" height="14" rx="3" fill="#818cf8" />
-      <rect x="20" y="20" width="14" height="14" rx="3" fill="#a5b4fc" />
-    </svg>
-  );
-}
+const TITLES = [
+  "Biology",
+  "Our solar system",
+  "Q&A",
+  "Chapter 3",
+  "History",
+  "The plan",
+  "Thank you",
+  "Physics",
+  "Any questions?",
+  "Results",
+];
+
+const COLS: [string, string][] = [
+  ["#17150f", "#f1ede4"],
+  ["#ff5a2c", "#17150f"],
+  ["#fff", "#17150f"],
+  ["#3d46e0", "#fff"],
+  ["#c9d86a", "#17150f"],
+  ["#d8cbb5", "#17150f"],
+];
+
+const PREVIEW = [
+  "Your next talk starts here.",
+  "One idea per slide.",
+  "Tap to move on.",
+  "Thank you. Questions?",
+];
 
 export default function Home() {
   const { data: session, status } = useSession();
   const loggedIn = status === "authenticated" && !!session;
   const startHref = loggedIn ? "/app" : "/register";
 
+  const worldRef = useRef<HTMLDivElement>(null);
+  const flyRef = useRef<HTMLDivElement>(null);
+  const cardRefs = useRef<HTMLDivElement[]>([]);
+  const [previewI, setPreviewI] = useState(0);
+  const [screenStyle, setScreenStyle] = useState<{ background: string; color: string }>({
+    background: "#f1ede4",
+    color: "#17150f",
+  });
+
+  useEffect(() => {
+    const still =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const N = 28;
+    const GAP = 170;
+    const LEN = N * GAP;
+    let on = true;
+    let raf = 0;
+
+    function draw(ms: number) {
+      const fly = flyRef.current;
+      const cards = cardRefs.current;
+      if (!cards.length) return;
+
+      const cam = window.scrollY * 1.4 + (still ? 0 : ms * 0.03);
+      const x = Math.max(230, window.innerWidth * 0.42);
+
+      cards.forEach((d, k) => {
+        if (!d) return;
+        const z = ((k * GAP + cam) % LEN) - LEN + 450;
+        const side = k % 2 ? 1 : -1;
+        const y = [-150, 70, -20, 150][k % 4];
+        d.style.transform = `translate3d(${side * x}px,${y}px,${z}px) rotateY(${-side * 68}deg)`;
+        d.style.opacity = String(Math.min(1, (z + LEN - 450) / 1400));
+      });
+
+      if (!still && fly && fly.getBoundingClientRect().bottom > 0) {
+        raf = requestAnimationFrame(draw);
+      } else {
+        on = false;
+      }
+    }
+
+    raf = requestAnimationFrame(draw);
+
+    const onScroll = () => {
+      if (!on && !still) {
+        on = true;
+        raf = requestAnimationFrame(draw);
+      }
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("scroll", onScroll);
+    };
+  }, []);
+
+  function nextPreview() {
+    const i = (previewI + 1) % PREVIEW.length;
+    setPreviewI(i);
+    const c = COLS[[5, 1, 3, 0][i]];
+    setScreenStyle({ background: c[0], color: c[1] });
+  }
+
   return (
-    <div className="beta-lp">
-      <NetworkBackground />
-
-      <div className="beta-lp-inner">
-        <header className="beta-nav">
-          <Link href="/" className="beta-brand">
-            <GlassDeckLogo size={20} />
-            GlassDeck
-            <span className="beta-pill">Beta</span>
-          </Link>
-
-          <div className="beta-nav-right">
-            {!loggedIn && (
-              <Link href="/login" className="beta-link">
-                Sign in
-              </Link>
-            )}
-            <Link href={startHref} className="beta-cta">
-              {loggedIn ? "Open app" : "Join the beta"}
-            </Link>
-          </div>
-        </header>
-
-        <main className="beta-main">
-          <div className="beta-status">
-            <span className="beta-dot" />
-            Public beta · early access
-          </div>
-
-          <h1>
-            Presentations
-            <br />
-            for the browser.
-          </h1>
-
-          <p className="beta-sub">
-            GlassDeck is a new web tool for slides — still in beta.
-            Things will change. Feedback helps shape what comes next.
-          </p>
-
-          <p className="beta-student">Von Schüler für Schüler</p>
-
-          <div className="beta-actions">
-            <Link href={startHref} className="beta-cta beta-cta-lg">
-              {loggedIn ? "Continue to editor" : "Start free in beta"}
-            </Link>
-            <Link href="/legal" className="beta-link muted">
-              Legal
-            </Link>
-          </div>
-
-          <div className="beta-card">
-            <div className="beta-card-row">
-              <span className="beta-k">Status</span>
-              <span>Beta — not a finished product</span>
-            </div>
-            <div className="beta-card-row">
-              <span className="beta-k">Who</span>
-              <span>Made by students, for students</span>
-            </div>
-            <div className="beta-card-row">
-              <span className="beta-k">What works</span>
-              <span>Edit · present · save · download .gd</span>
-            </div>
-            <div className="beta-card-row">
-              <span className="beta-k">Expect</span>
-              <span>Bugs, missing features, fast updates</span>
-            </div>
-          </div>
-        </main>
-
-        <footer className="beta-foot">
-          <span>© {new Date().getFullYear()} GlassDeck · Beta</span>
-          <Link href="/legal">Legal</Link>
-        </footer>
-      </div>
-
-      <style>{`
-        .beta-lp {
-          position: relative;
+    <>
+      <style jsx global>{`
+        .lp-root {
+          --paper: #f1ede4;
+          --ink: #17150f;
+          --mut: #6d675a;
+          --night: #110f1a;
+          --acc: #ff5a2c;
+          background: var(--paper);
+          color: var(--ink);
+          font: 17px/1.5 "Helvetica Neue", Inter, system-ui, sans-serif;
           min-height: 100vh;
-          color: #e9eef7;
-          font-family: "DM Sans", system-ui, -apple-system, sans-serif;
         }
-        .beta-lp-inner {
-          position: relative;
-          z-index: 1;
-          min-height: 100vh;
-          display: flex;
-          flex-direction: column;
-          max-width: 720px;
-          margin: 0 auto;
-          padding: 0 20px;
-          background: linear-gradient(
-            180deg,
-            rgba(7, 9, 13, 0.55) 0%,
-            rgba(7, 9, 13, 0.72) 45%,
-            rgba(7, 9, 13, 0.88) 100%
-          );
+        .lp-root * {
+          box-sizing: border-box;
         }
-        .beta-nav {
+        .lp-root a {
+          color: inherit;
+          text-decoration: none;
+        }
+        .lp-nav {
+          position: fixed;
+          top: 12px;
+          left: 16px;
+          right: 16px;
+          z-index: 9;
           display: flex;
-          align-items: center;
           justify-content: space-between;
-          padding: 22px 0 8px;
-          gap: 12px;
-        }
-        .beta-brand {
-          display: inline-flex;
           align-items: center;
-          gap: 8px;
-          text-decoration: none;
-          color: #f2f5fa;
-          font-weight: 700;
-          font-size: 15px;
         }
-        .beta-pill {
-          font-size: 10px;
-          font-weight: 700;
-          letter-spacing: 0.06em;
-          text-transform: uppercase;
-          color: #0b1220;
-          background: #7db0ff;
-          padding: 2px 7px;
-          border-radius: 999px;
-        }
-        .beta-nav-right {
-          display: flex;
-          align-items: center;
-          gap: 12px;
-        }
-        .beta-link {
-          color: #c5d0e0;
-          font-size: 13px;
-          text-decoration: none;
-        }
-        .beta-link:hover { color: #fff; }
-        .beta-link.muted { color: #8a96a8; }
-        .beta-cta {
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          padding: 8px 14px;
+        .lp-logo {
+          font-size: 1.35rem;
+          font-weight: 600;
+          letter-spacing: -0.04em;
+          background: var(--paper);
+          padding: 5px 12px;
           border-radius: 8px;
-          background: #3d8bfd;
-          color: #fff;
-          font-size: 13px;
+        }
+        .lp-pills {
+          display: flex;
+          gap: 6px;
+        }
+        .lp-pill {
+          background: rgba(255, 255, 252, 0.8);
+          backdrop-filter: blur(8px);
+          padding: 8px 13px;
+          border-radius: 8px;
+          font-size: 0.78rem;
           font-weight: 600;
-          text-decoration: none;
-          border: 1px solid rgba(255,255,255,0.08);
+          letter-spacing: 0.04em;
+          text-transform: uppercase;
+          transition: transform 0.16s, background 0.16s;
+          border: none;
+          cursor: pointer;
+          color: var(--ink);
+          font-family: inherit;
         }
-        .beta-cta:hover { background: #5ca0ff; }
-        .beta-cta-lg {
-          padding: 12px 18px;
-          font-size: 14px;
+        .lp-pill:active {
+          transform: scale(0.96);
         }
-        .beta-main {
-          flex: 1;
+        .lp-pill.dark {
+          background: var(--ink);
+          color: #fff;
+        }
+        .lp-fly {
+          height: 320vh;
+        }
+        .lp-view {
+          position: sticky;
+          top: 0;
+          height: 100vh;
+          height: 100svh;
+          overflow: hidden;
+          perspective: 700px;
+        }
+        #lp-world {
+          position: absolute;
+          left: 50%;
+          top: 44%;
+          transform-style: preserve-3d;
+        }
+        .lp-card {
+          position: absolute;
+          width: 300px;
+          height: 190px;
+          margin: -95px -150px;
+          border-radius: 8px;
+          padding: 20px;
+          box-shadow: 0 20px 50px #2a1c0a33;
+        }
+        .lp-card b {
+          display: block;
+          font-size: 30px;
+          line-height: 1.05;
+          letter-spacing: -0.03em;
+        }
+        .lp-card i {
+          position: absolute;
+          left: 20px;
+          right: 20px;
+          bottom: 20px;
+          height: 44px;
+          background: repeating-linear-gradient(
+            90deg,
+            currentColor 0 22px,
+            transparent 22px 34px
+          );
+          opacity: 0.3;
+        }
+        .lp-h1 {
+          position: absolute;
+          left: 20px;
+          bottom: 56px;
+          font-size: clamp(2.7rem, 7.5vw, 6.4rem);
+          font-weight: 500;
+          line-height: 0.98;
+          letter-spacing: -0.055em;
+          text-shadow: 0 0 30px var(--paper), 0 0 60px var(--paper);
+        }
+        .lp-sub {
+          position: absolute;
+          left: 22px;
+          bottom: 18px;
+          font-size: 0.9rem;
+          color: var(--mut);
+        }
+        .lp-night {
+          background: var(--night);
+          color: #fff;
+          padding: 96px 20px;
+          text-align: center;
+        }
+        .lp-h2 {
+          font-size: clamp(2.1rem, 5vw, 4rem);
+          font-weight: 500;
+          line-height: 1.02;
+          letter-spacing: -0.045em;
+        }
+        .lp-screen {
+          max-width: 900px;
+          margin: 40px auto 16px;
+          aspect-ratio: 16 / 10;
+          border-radius: 14px;
+          background: var(--paper);
+          color: var(--ink);
           display: flex;
           flex-direction: column;
-          justify-content: center;
-          padding: 32px 0 40px;
+          justify-content: flex-end;
+          text-align: left;
+          padding: 6%;
+          box-shadow: 0 30px 120px #7656ff66;
+          cursor: pointer;
+          border: 0;
+          width: 100%;
+          font: inherit;
+          transition: transform 0.16s, background 0.3s, color 0.3s;
         }
-        .beta-status {
-          display: inline-flex;
-          align-items: center;
-          gap: 8px;
-          width: fit-content;
-          font-size: 12px;
-          font-weight: 600;
-          color: #9eb6d8;
-          border: 1px solid rgba(125, 176, 255, 0.28);
-          background: rgba(61, 139, 253, 0.08);
-          padding: 6px 11px;
-          border-radius: 999px;
-          margin-bottom: 22px;
+        .lp-screen:active {
+          transform: scale(0.99);
         }
-        .beta-dot {
-          width: 7px;
-          height: 7px;
-          border-radius: 50%;
-          background: #5b9dff;
-          box-shadow: 0 0 0 4px rgba(91, 157, 255, 0.18);
-          animation: betaPulse 1.8s ease-in-out infinite;
+        .lp-screen strong {
+          font-size: clamp(2rem, 7vw, 5rem);
+          font-weight: 500;
+          letter-spacing: -0.05em;
+          line-height: 1;
         }
-        @keyframes betaPulse {
-          0%, 100% { opacity: 1; }
-          50% { opacity: 0.45; }
+        .lp-list {
+          max-width: 1100px;
+          margin: auto;
+          padding: 96px 20px;
         }
-        .beta-main h1 {
-          font-size: clamp(2.5rem, 8vw, 3.75rem);
-          line-height: 1.05;
-          letter-spacing: -0.035em;
-          font-weight: 700;
-          margin-bottom: 16px;
-        }
-        .beta-sub {
-          max-width: 28rem;
-          font-size: 1.05rem;
-          line-height: 1.55;
-          color: #9aa6b8;
-          margin-bottom: 10px;
-        }
-        .beta-student {
-          font-size: 13px;
-          font-weight: 600;
-          color: #c5d0e0;
-          margin-bottom: 26px;
-        }
-        .beta-actions {
-          display: flex;
-          flex-wrap: wrap;
-          gap: 14px;
-          align-items: center;
-          margin-bottom: 28px;
-        }
-        .beta-card {
-          border: 1px solid rgba(255,255,255,0.08);
-          background: rgba(12, 16, 24, 0.72);
-          border-radius: 12px;
-          padding: 6px 0;
-          backdrop-filter: blur(8px);
-        }
-        .beta-card-row {
+        .lp-row {
           display: grid;
-          grid-template-columns: 110px 1fr;
-          gap: 10px;
-          padding: 10px 16px;
-          font-size: 13.5px;
-          color: #c5d0e0;
-          border-top: 1px solid rgba(255,255,255,0.05);
+          grid-template-columns: 1fr 1fr;
+          gap: 16px;
+          align-items: baseline;
+          border-top: 1px solid #17150f33;
+          padding: 28px 0;
         }
-        .beta-card-row:first-child { border-top: none; }
-        .beta-k {
-          color: #7d8a9c;
-          font-weight: 600;
-          font-size: 12px;
-          text-transform: uppercase;
-          letter-spacing: 0.04em;
+        .lp-row p {
+          color: var(--mut);
         }
-        .beta-foot {
+        .lp-end {
+          background: var(--acc);
+          padding: 96px 20px 28px;
+          color: var(--ink);
+        }
+        .lp-end .lp-pill {
+          display: inline-block;
+          margin-top: 28px;
+          padding: 14px 22px;
+        }
+        .lp-footer {
           display: flex;
           justify-content: space-between;
-          gap: 12px;
+          margin-top: 80px;
+          font-size: 0.85rem;
           flex-wrap: wrap;
-          padding: 18px 0 24px;
-          font-size: 12px;
-          color: #6b7688;
-          border-top: 1px solid rgba(255,255,255,0.06);
+          gap: 12px;
         }
-        .beta-foot a {
-          color: #8a96a8;
-          text-decoration: none;
-        }
-        @media (max-width: 520px) {
-          .beta-card-row {
+        @media (max-width: 600px) {
+          .lp-row {
             grid-template-columns: 1fr;
-            gap: 2px;
+            gap: 6px;
+          }
+          .lp-wide {
+            display: none;
+          }
+          .lp-h1 {
+            bottom: 76px;
+          }
+          .lp-sub {
+            right: 20px;
+          }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .lp-fly {
+            height: 100vh;
           }
         }
       `}</style>
-    </div>
+
+      <div className="lp-root">
+        <nav className="lp-nav">
+          <Link className="lp-logo" href="/">
+            GlassDeck°
+          </Link>
+          <div className="lp-pills">
+            <a className="lp-pill lp-wide" href="#try">
+              Preview
+            </a>
+            {loggedIn ? (
+              <Link className="lp-pill dark" href="/app">
+                Open app
+              </Link>
+            ) : (
+              <>
+                <Link className="lp-pill" href="/login">
+                  Sign in
+                </Link>
+                <Link className="lp-pill dark" href="/register">
+                  Join beta
+                </Link>
+              </>
+            )}
+          </div>
+        </nav>
+
+        <main>
+          <div className="lp-fly" ref={flyRef}>
+            <div className="lp-view">
+              <div id="lp-world" ref={worldRef} aria-hidden="true">
+                {Array.from({ length: 28 }).map((_, k) => {
+                  const c = COLS[k % COLS.length];
+                  return (
+                    <div
+                      key={k}
+                      className="lp-card"
+                      ref={(el) => {
+                        if (el) cardRefs.current[k] = el;
+                      }}
+                      style={{ background: c[0], color: c[1] }}
+                    >
+                      <b>{TITLES[k % TITLES.length]}</b>
+                      <i />
+                    </div>
+                  );
+                })}
+              </div>
+              <h1 className="lp-h1">
+                Slides that live
+                <br />
+                in your browser.
+              </h1>
+              <p className="lp-sub">GlassDeck public beta. By students, for students.</p>
+            </div>
+          </div>
+
+          <section className="lp-night" id="try">
+            <h2 className="lp-h2">Click to present.</h2>
+            <button
+              className="lp-screen"
+              type="button"
+              onClick={nextPreview}
+              style={screenStyle}
+            >
+              <strong>{PREVIEW[previewI]}</strong>
+            </button>
+            <p style={{ opacity: 0.75, marginTop: 8 }}>
+              A small preview on this page, not the editor itself.
+            </p>
+          </section>
+
+          <section className="lp-list">
+            <div className="lp-row">
+              <h2 className="lp-h2">Edit</h2>
+              <p>Build your slides right in the browser.</p>
+            </div>
+            <div className="lp-row">
+              <h2 className="lp-h2">Present</h2>
+              <p>Show your deck from the same place you made it.</p>
+            </div>
+            <div className="lp-row">
+              <h2 className="lp-h2">Save</h2>
+              <p>Keep your work and come back to it.</p>
+            </div>
+            <div className="lp-row">
+              <h2 className="lp-h2">Download .gd</h2>
+              <p>Take your deck with you as a GlassDeck file.</p>
+            </div>
+          </section>
+
+          <section className="lp-end">
+            <h2 className="lp-h2">
+              It’s a beta.
+              <br />
+              Help us shape it.
+            </h2>
+            <p>Expect bugs, missing features and fast updates.</p>
+            <Link className="lp-pill dark" href={startHref}>
+              {loggedIn ? "Open editor" : "Start free in beta"}
+            </Link>
+            <footer className="lp-footer">
+              <span>© 2026 GlassDeck · Beta · By students, for students</span>
+              <Link href="/legal">Legal</Link>
+            </footer>
+          </section>
+        </main>
+      </div>
+    </>
   );
 }
