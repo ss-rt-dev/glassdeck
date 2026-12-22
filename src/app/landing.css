@@ -1,0 +1,285 @@
+/* Exact GlassDeck landing — isolated from app dark theme */
+html.gd-landing,
+html.gd-landing body {
+  color-scheme: light !important;
+  background: #f1ede4 !important;
+  color: #17150f !important;
+  overflow-x: hidden;
+  overflow-y: auto;
+  min-height: 100%;
+  font: 17px/1.5 "Helvetica Neue", Inter, system-ui, sans-serif;
+}
+
+html.gd-landing .bg-layer {
+  display: none !important;
+}
+
+.gd-lp {
+  --paper: #f1ede4;
+  --ink: #17150f;
+  --mut: #6d675a;
+  --night: #110f1a;
+  --acc: #ff5a2c;
+  background: var(--paper);
+  color: var(--ink);
+  min-height: 100vh;
+  position: relative;
+  z-index: 1;
+}
+
+.gd-lp * {
+  box-sizing: border-box;
+}
+
+.gd-lp a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.gd-lp nav {
+  position: fixed;
+  top: 12px;
+  left: 16px;
+  right: 16px;
+  z-index: 50;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  pointer-events: none;
+}
+
+.gd-lp nav a,
+.gd-lp nav .pill {
+  pointer-events: auto;
+}
+
+.gd-lp .logo {
+  font-size: 1.35rem;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  background: var(--paper);
+  padding: 5px 12px;
+  border-radius: 8px;
+}
+
+.gd-lp .pills {
+  display: flex;
+  gap: 6px;
+}
+
+.gd-lp .pill {
+  background: rgba(255, 255, 252, 0.85);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  padding: 8px 13px;
+  border-radius: 8px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  transition: transform 0.16s, background 0.16s;
+  border: none;
+  cursor: pointer;
+  color: var(--ink);
+  font-family: inherit;
+}
+
+.gd-lp .pill:active {
+  transform: scale(0.96);
+}
+
+.gd-lp .pill.dark {
+  background: var(--ink);
+  color: #fff;
+}
+
+.gd-lp .fly {
+  height: 320vh;
+}
+
+.gd-lp .view {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  overflow: hidden;
+  perspective: 700px;
+}
+
+.gd-lp #world {
+  position: absolute;
+  left: 50%;
+  top: 44%;
+  transform-style: preserve-3d;
+  pointer-events: none;
+}
+
+.gd-lp .p {
+  position: absolute;
+  width: 300px;
+  height: 190px;
+  margin: -95px -150px;
+  border-radius: 8px;
+  padding: 20px;
+  background: var(--c);
+  color: var(--f);
+  box-shadow: 0 20px 50px #2a1c0a33;
+}
+
+.gd-lp .p b {
+  display: block;
+  font-size: 30px;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  font-weight: 600;
+}
+
+.gd-lp .p i {
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  bottom: 20px;
+  height: 44px;
+  background: repeating-linear-gradient(
+    90deg,
+    currentColor 0 22px,
+    transparent 22px 34px
+  );
+  opacity: 0.3;
+}
+
+.gd-lp .hero-title {
+  position: absolute;
+  left: 20px;
+  bottom: 56px;
+  z-index: 2;
+  font-size: clamp(2.7rem, 7.5vw, 6.4rem);
+  font-weight: 500;
+  line-height: 0.98;
+  letter-spacing: -0.055em;
+  text-shadow: 0 0 30px var(--paper), 0 0 60px var(--paper);
+  margin: 0;
+  color: var(--ink);
+  pointer-events: none;
+}
+
+.gd-lp .hero-sub {
+  position: absolute;
+  left: 22px;
+  bottom: 18px;
+  z-index: 2;
+  font-size: 0.9rem;
+  color: var(--mut);
+  margin: 0;
+  pointer-events: none;
+}
+
+.gd-lp .night {
+  background: var(--night);
+  color: #fff;
+  padding: 96px 20px;
+  text-align: center;
+}
+
+.gd-lp .night h2,
+.gd-lp .list h2,
+.gd-lp .end h2 {
+  font-size: clamp(2.1rem, 5vw, 4rem);
+  font-weight: 500;
+  line-height: 1.02;
+  letter-spacing: -0.045em;
+  margin: 0;
+}
+
+.gd-lp .screen {
+  max-width: 900px;
+  margin: 40px auto 16px;
+  aspect-ratio: 16 / 10;
+  border-radius: 14px;
+  background: var(--paper);
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  text-align: left;
+  padding: 6%;
+  box-shadow: 0 30px 120px #7656ff66;
+  cursor: pointer;
+  border: 0;
+  width: 100%;
+  font: inherit;
+  transition: transform 0.16s, background 0.3s, color 0.3s;
+}
+
+.gd-lp .screen:active {
+  transform: scale(0.99);
+}
+
+.gd-lp .screen strong {
+  font-size: clamp(2rem, 7vw, 5rem);
+  font-weight: 500;
+  letter-spacing: -0.05em;
+  line-height: 1;
+}
+
+.gd-lp .list {
+  max-width: 1100px;
+  margin: auto;
+  padding: 96px 20px;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.gd-lp .row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  align-items: baseline;
+  border-top: 1px solid #17150f33;
+  padding: 28px 0;
+}
+
+.gd-lp .row p {
+  color: var(--mut);
+  margin: 0;
+}
+
+.gd-lp .end {
+  background: var(--acc);
+  padding: 96px 20px 28px;
+  color: var(--ink);
+}
+
+.gd-lp .end .pill {
+  display: inline-block;
+  margin-top: 28px;
+  padding: 14px 22px;
+}
+
+.gd-lp .end footer {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 80px;
+  font-size: 0.85rem;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+@media (max-width: 600px) {
+  .gd-lp .row {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .gd-lp .wide {
+    display: none;
+  }
+  .gd-lp .hero-title {
+    bottom: 76px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gd-lp .fly {
+    height: 100vh;
+  }
+}
